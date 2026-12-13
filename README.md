@@ -18,6 +18,9 @@ Die Figur ist ab Werk **aus**. Sie führt nichts aus: sie zeigt und spricht nur,
 | Stimmungen | [`daten/stimmungen.json`](daten/stimmungen.json) | Stimmungen, Haltungen, Gesten |
 | Grenzen | [`daten/zeichner-grenzen.json`](daten/zeichner-grenzen.json) | alle Schwellen und Zeiten des Zeichners |
 | Beispielfigur | [`figuren/funke/`](figuren/funke/figur.json) | „Funke“, eigens für dieses Repo gezeichnet |
+| Figurformat | [`format/FIGUR.md`](format/FIGUR.md), [Schema](format/figur.schema.json), [Beispiele](format/figur-beispiele.json) | angepasste Figur (Werte auf einer Grundfigur) und was von einer Figurdatei verlangt wird |
+| Prüfer | [`pruefer/`](pruefer/figur-pruefen.mjs) | prüft angepasste Figuren und Figurdateien im Format VRM; reine Datenprüfung |
+| Grenzen der Figuren | [`daten/figur-grenzen.json`](daten/figur-grenzen.json) | Regler, Formen, Farben, Grenzen und Rechte-Tafel für VRM |
 
 ## Wer was tut
 
@@ -73,7 +76,8 @@ freigeben ist Sache des Hosts und eines Menschen.
 | Modul 0.1.0 | fertig, mit Tests |
 | Zeichner: Ablauf, WebGPU, Ersatzbild 2D | fertig, mit Tests; auf der Testseite angesehen |
 | Zeichner: WebGL2 als Zwischenstufe | **nicht gebaut**; ohne WebGPU kommt gleich das Ersatzbild |
-| Figur | nur Kopf und Schultern der Beispielfigur; Körper, Detailstufen und eigene Figuren (VRM) folgen |
+| Figur | nur Kopf und Schultern der Beispielfigur; Körper und Detailstufen folgen |
+| Figurformat und Prüfer | fertig, mit Tests: angepasste Figur; VRM wird geprüft (Größe, Bilder, Adressen, Programme, Rechte), aber **nicht gezeichnet**. Bilder neu kodieren und Detailstufen erzeugen sind **nicht gebaut** ([Liste](format/FIGUR.md#was-der-prüfer-nicht-tut)) |
 | Lippenbild | kommt vom Host; die Testseite schätzt nur |
 | Messung | Bildzeit je Bild wird gemeldet; Grafikspeicher und Strom sind nicht gemessen |
 

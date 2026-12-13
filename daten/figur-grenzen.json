@@ -1,0 +1,135 @@
+{
+  "format": "jhmod-figur-grenzen",
+  "fassung": 1,
+  "hinweis": "Alle Grenzen und Listen fuer Figuren: angepasste Figuren (Werte auf einer Grundfigur, format/FIGUR.md) und Figurdateien im Format VRM. Geaendert wird hier, nie im Code. Der Pruefer (pruefer/) und das Modul (src/) lesen dieselbe Datei.",
+  "werte": {
+    "hinweis": "Angepasste Figur. regler: Wert -1 bis 1, 0 ist die Grundfigur; wirkung nennt je Mass des Zeichners (und bei Listen die Stelle) den Anteil, um den der Regler bei 1 vergroessert. haare und kleidung: Formen mit den Zahlen, die der Zeichner braucht (halbe Kopfhoehe = 1, Ursprung in der Kopfmitte). farben: welche Farben eine angepasste Figur setzen darf, mit einer Auswahl fuer die Ansicht des Moduls; die Datei selbst darf jede Farbe #rrggbb nennen. stufen: die Schritte, die das Modul je Regler anbietet.",
+    "dateiMax_bytes": 8192,
+    "idMuster": "^[a-z][a-z0-9_]{0,31}$",
+    "titelMax": 60,
+    "textMax": 200,
+    "farbMuster": "^#[0-9a-f]{6}$",
+    "gespeichertMax": 24,
+    "grundfiguren": ["funke"],
+    "reglerMin": -1,
+    "reglerMax": 1,
+    "stufen": [
+      { "wert": -1, "text": "sehr {niedrig}" },
+      { "wert": -0.5, "text": "eher {niedrig}" },
+      { "wert": 0, "text": "mittel" },
+      { "wert": 0.5, "text": "eher {hoch}" },
+      { "wert": 1, "text": "sehr {hoch}" }
+    ],
+    "regler": {
+      "gesicht_breite": { "gruppe": "gesicht", "titel": "Gesicht: Breite", "niedrig": "schmal", "hoch": "breit", "wirkung": [{ "mass": "kopf", "stelle": 0, "anteil": 0.12 }] },
+      "gesicht_laenge": { "gruppe": "gesicht", "titel": "Gesicht: Länge", "niedrig": "kurz", "hoch": "lang", "wirkung": [{ "mass": "kopf", "stelle": 1, "anteil": 0.08 }] },
+      "augen_abstand": { "gruppe": "gesicht", "titel": "Augen: Abstand", "niedrig": "eng", "hoch": "weit", "wirkung": [{ "mass": "augeX", "anteil": 0.14 }, { "mass": "braueInnen", "anteil": 0.14 }, { "mass": "braueAussen", "anteil": 0.14 }] },
+      "augen_groesse": { "gruppe": "gesicht", "titel": "Augen: Größe", "niedrig": "klein", "hoch": "groß", "wirkung": [{ "mass": "augeR", "stelle": 0, "anteil": 0.2 }, { "mass": "augeR", "stelle": 1, "anteil": 0.2 }, { "mass": "iris", "anteil": 0.2 }] },
+      "brauen_hoehe": { "gruppe": "gesicht", "titel": "Brauen: Höhe", "niedrig": "tief", "hoch": "hoch", "wirkung": [{ "mass": "braueY", "anteil": 0.12 }] },
+      "brauen_staerke": { "gruppe": "gesicht", "titel": "Brauen: Stärke", "niedrig": "fein", "hoch": "kräftig", "wirkung": [{ "mass": "braueDick", "anteil": 0.4 }] },
+      "hals": { "gruppe": "koerper", "titel": "Hals", "niedrig": "schlank", "hoch": "kräftig", "wirkung": [{ "mass": "halsR", "anteil": 0.2 }] },
+      "schultern": { "gruppe": "koerper", "titel": "Schultern", "niedrig": "schmal", "hoch": "breit", "wirkung": [{ "mass": "schulter", "stelle": 0, "anteil": 0.18 }] },
+      "statur": { "gruppe": "koerper", "titel": "Statur", "niedrig": "zierlich", "hoch": "kräftig", "wirkung": [{ "mass": "schulter", "stelle": 1, "anteil": 0.2 }, { "mass": "schulter", "stelle": 2, "anteil": 0.2 }] }
+    },
+    "gruppen": { "gesicht": "Gesichtsform", "koerper": "Körperbau" },
+    "haare": {
+      "keine": { "titel": "Keine" },
+      "kurz": { "titel": "Kurz", "ansatz": 0.58, "seite": 0.2, "oben": 0.04 },
+      "mittel": { "titel": "Mittellang", "ansatz": 0.52, "seite": -0.45, "oben": 0.07 },
+      "lang": { "titel": "Lang", "ansatz": 0.55, "seite": -1.25, "oben": 0.06 },
+      "hoch": { "titel": "Hochgestellt", "ansatz": 0.62, "seite": 0.3, "oben": 0.2 }
+    },
+    "haareZahlen": { "ansatz": [0.3, 0.8], "seite": [-1.4, 0.5], "oben": [0, 0.3] },
+    "kleidung": {
+      "keine": { "titel": "Keine" },
+      "shirt": { "titel": "Shirt", "ausschnitt": 0.16, "spitz": 0 },
+      "spitz": { "titel": "Spitzer Ausschnitt", "ausschnitt": 0.14, "spitz": 0.7 },
+      "hoch": { "titel": "Hoher Kragen", "ausschnitt": 0.34, "spitz": 0 }
+    },
+    "kleidungZahlen": { "ausschnitt": [0, 0.5], "spitz": [0, 1] },
+    "farben": {
+      "haut": { "titel": "Haut", "auswahl": [["#bfe6e0", "Türkis hell"], ["#f1d3bd", "Hell"], ["#d9a982", "Mittel"], ["#9c6b4a", "Dunkel"], ["#cdd3f5", "Flieder"], ["#d6e9b8", "Lindgrün"]] },
+      "auge": { "titel": "Augen", "auswahl": [["#1f6f7a", "Petrol"], ["#3b5fb3", "Blau"], ["#4c7a3a", "Grün"], ["#6b4a2e", "Braun"], ["#7a3f8c", "Violett"]] },
+      "lippe": { "titel": "Lippen", "auswahl": [["#3d7f88", "Petrol"], ["#b0565a", "Rot"], ["#c98474", "Rosé"], ["#7d4a3c", "Braun"]] },
+      "ring": { "titel": "Leuchtring", "auswahl": [["#5ad1c0", "Türkis"], ["#f2c14e", "Gold"], ["#e07a9b", "Rosa"], ["#7aa6ff", "Blau"], ["#b7e07a", "Grün"]] },
+      "haare": { "titel": "Haare", "vorgabe": "#24424a", "auswahl": [["#24424a", "Dunkelpetrol"], ["#1d1a17", "Schwarz"], ["#5a3a22", "Braun"], ["#c9a25a", "Blond"], ["#a8482c", "Rot"], ["#d9dde0", "Silber"], ["#5b6fd6", "Blau"]] },
+      "kleidung": { "titel": "Kleidung", "vorgabe": "#3d6f8a", "auswahl": [["#3d6f8a", "Blaugrau"], ["#2b2f3a", "Anthrazit"], ["#8a3d4a", "Weinrot"], ["#3f7a55", "Grün"], ["#e6e2d6", "Creme"], ["#d39a2e", "Senf"]] }
+    },
+    "alterseinstufungen": ["alle"],
+    "angabenFelder": ["herkunft", "lizenz", "alterseinstufung"]
+  },
+  "zeichenkette": {
+    "hinweis": "Was in keinem Text einer Figur stehen darf, gleich ob angepasste Figur oder VRM. adressMuster: alles, was wie eine Adresse aussieht. skriptMuster: alles, was wie Programmtext aussieht. Gross- und Kleinschreibung zaehlt nicht.",
+    "adressMuster": ["[a-z][a-z0-9+.\\-]{1,15}:/{2}", "^\\s*(data|blob|file|javascript|vbscript|mailto):", "^\\s*/{2}", "\\bwww\\.[a-z0-9\\-]+\\.[a-z]{2,}", "^\\s*[a-z]:[\\\\/]", "^\\s*\\\\{2}"],
+    "skriptMuster": ["<\\s*script", "javascript:", "\\beval\\s*\\(", "\\bfunction\\s*\\(", "=>\\s*\\{", "\\bon(load|error|click)\\s*="]
+  },
+  "vrm": {
+    "hinweis": "Figurdatei im Format VRM (glTF binaer). Die Datei ist Daten und wird nie ausgefuehrt: alles, was nicht in erweiterungenErlaubt steht, weist der Pruefer ab; skriptErweiterungen nennt dafuer nur den genaueren Grund. dateiMax_bytes: groesste Datei. jsonMax_bytes: groesster beschreibender Teil. texturMax_px: groesste Kante eines Bildes. texelMax: alle Bilder zusammen in Bildpunkten. bildarten: erlaubte Bildarten. adressfelder: Felder der Rechte-Angaben, die eine Adresse nennen duerfen; sie wird angezeigt und nie geladen.",
+    "dateiMax_bytes": 104857600,
+    "jsonMax_bytes": 8388608,
+    "tiefeMax": 48,
+    "zeichenketteMax": 4096,
+    "dreieckeMax": 150000,
+    "knotenMax": 2048,
+    "knochenMax": 256,
+    "netzeMax": 256,
+    "texturenMax": 64,
+    "texturMax_px": 4096,
+    "texelMax": 134217728,
+    "bildarten": ["image/png", "image/jpeg"],
+    "erweiterungenErlaubt": [
+      "VRM", "VRMC_vrm", "VRMC_springBone", "VRMC_springBone_extended_collider", "VRMC_node_constraint",
+      "VRMC_materials_mtoon", "VRMC_materials_hdr_emissiveMultiplier",
+      "KHR_materials_unlit", "KHR_materials_emissive_strength", "KHR_texture_transform", "KHR_mesh_quantization"
+    ],
+    "skriptErweiterungen": ["KHR_interactivity", "KHR_behavior", "KHR_audio", "KHR_audio_emitter"],
+    "skriptNamenMuster": "script|interactiv|behavio|wasm|lua|code|logic",
+    "adressfelder": ["licenseUrl", "otherLicenseUrl", "otherPermissionUrl", "contactInformation", "references", "reference", "thirdPartyLicenses"],
+    "mundformen": { "vrm1": ["aa", "ih", "ou", "ee", "oh"], "vrm0": ["a", "i", "u", "e", "o"] },
+    "rechte": {
+      "hinweis": "So liest der Pruefer die Rechte-Angaben einer VRM-Datei. Je Recht: feld in den Angaben der Datei, werte (Wert der Datei als Text -> Ergebnis), sonst (gilt, wenn das Feld fehlt oder einen anderen Wert hat: immer das Strengere). Ergebnisse: nutzer alle|eigen, teilen ja|nein, abwandeln nein|ja|weitergeben, verkauf ja|nein, ab18 ja|nein, gewalt, hass, politik ja|nein, nennung ja|nein.",
+      "vrm1": {
+        "nutzer": { "feld": "avatarPermission", "werte": { "everyone": "alle" }, "sonst": "eigen" },
+        "teilen": { "feld": "allowRedistribution", "werte": { "true": "ja" }, "sonst": "nein" },
+        "abwandeln": { "feld": "modification", "werte": { "allowModification": "ja", "allowModificationRedistribution": "weitergeben" }, "sonst": "nein" },
+        "verkauf": { "feld": "commercialUsage", "werte": { "personalProfit": "ja", "corporation": "ja" }, "sonst": "nein" },
+        "ab18": { "feld": "allowExcessivelySexualUsage", "werte": { "true": "ja" }, "sonst": "nein" },
+        "gewalt": { "feld": "allowExcessivelyViolentUsage", "werte": { "true": "ja" }, "sonst": "nein" },
+        "hass": { "feld": "allowAntisocialOrHateUsage", "werte": { "true": "ja" }, "sonst": "nein" },
+        "politik": { "feld": "allowPoliticalOrReligiousUsage", "werte": { "true": "ja" }, "sonst": "nein" },
+        "nennung": { "feld": "creditNotation", "werte": { "unnecessary": "nein" }, "sonst": "ja" }
+      },
+      "vrm0": {
+        "nutzer": { "feld": "allowedUserName", "werte": { "Everyone": "alle" }, "sonst": "eigen" },
+        "teilen": { "feld": "licenseName", "werte": { "CC0": "ja", "CC_BY": "ja", "CC_BY_NC": "ja", "CC_BY_SA": "ja", "CC_BY_NC_SA": "ja", "CC_BY_ND": "ja", "CC_BY_NC_ND": "ja" }, "sonst": "nein" },
+        "abwandeln": { "feld": "licenseName", "werte": { "CC0": "weitergeben", "CC_BY": "weitergeben", "CC_BY_NC": "weitergeben", "CC_BY_SA": "weitergeben", "CC_BY_NC_SA": "weitergeben" }, "sonst": "nein" },
+        "verkauf": { "feld": "commercialUssageName", "werte": { "Allow": "ja" }, "sonst": "nein", "nieBei": { "feld": "licenseName", "werte": ["CC_BY_NC", "CC_BY_NC_SA", "CC_BY_NC_ND"] } },
+        "ab18": { "feld": "sexualUssageName", "werte": { "Allow": "ja" }, "sonst": "nein" },
+        "gewalt": { "feld": "violentUssageName", "werte": { "Allow": "ja" }, "sonst": "nein" },
+        "hass": { "feld": "", "werte": {}, "sonst": "nein" },
+        "politik": { "feld": "", "werte": {}, "sonst": "nein" },
+        "nennung": { "feld": "licenseName", "werte": { "CC0": "nein" }, "sonst": "ja" }
+      },
+      "urheber": { "vrm1": "authors", "vrm0": "author" },
+      "name": { "vrm1": "name", "vrm0": "title" }
+    },
+    "absicht": {
+      "hinweis": "Was eine Einreichung mit der Figur vorhat, und welches Recht der Datei dafuer welchen Wert haben muss. Widerspricht die Datei, wird die Einreichung abgewiesen. Ohne Absicht (nur eigener Gebrauch auf dem eigenen Rechner) weist keine Rechte-Angabe ab.",
+      "teilen": [{ "recht": "nutzer", "braucht": ["alle"] }, { "recht": "teilen", "braucht": ["ja"] }],
+      "abgewandelt_teilen": [{ "recht": "nutzer", "braucht": ["alle"] }, { "recht": "teilen", "braucht": ["ja"] }, { "recht": "abwandeln", "braucht": ["weitergeben"] }],
+      "verkauf": [{ "recht": "nutzer", "braucht": ["alle"] }, { "recht": "teilen", "braucht": ["ja"] }, { "recht": "verkauf", "braucht": ["ja"] }],
+      "ab18": [{ "recht": "ab18", "braucht": ["ja"] }]
+    },
+    "folgen": {
+      "nutzer": { "eigen": "Nur für den eigenen Gebrauch, kein Teilen." },
+      "teilen": { "nein": "Darf nicht weitergegeben werden." },
+      "abwandeln": { "nein": "Darf nicht abgewandelt werden; erzeugte Detailstufen bleiben auf diesem Rechner.", "ja": "Abwandeln ist erlaubt, geändert weitergeben nicht." },
+      "verkauf": { "nein": "Nur kostenlos." },
+      "ab18": { "nein": "Nie in einem Bereich ab 18." },
+      "gewalt": { "nein": "Nicht für stark gewalttätige Darstellung." },
+      "hass": { "nein": "Nicht für menschenfeindliche Darstellung." },
+      "politik": { "nein": "Nicht für politische oder religiöse Zwecke." },
+      "nennung": { "ja": "Der Urheber steht sichtbar am Eintrag." }
+    }
+  }
+}

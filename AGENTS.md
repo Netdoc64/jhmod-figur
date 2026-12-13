@@ -11,6 +11,7 @@ Diese Datei ist für dich, den Coding-Agenten. Der Mensch muss weder Rust noch W
 | `format/` | Steuerformat (Schema, Beispiele, Beschreibung) und die Namen der 52 Gesichtswerte | JSON, Markdown |
 | `daten/` | Stimmungen, Haltungen, Gesten; Grenzen des Zeichners; Sperrliste | JSON |
 | `figuren/` | mitgelieferte Beispielfigur | JSON |
+| `pruefer/` | Prüfer für angepasste Figuren (`werte.mjs`) und Figurdateien im Format VRM (`vrm.mjs`), Befehlszeile (`figur-pruefen.mjs`) | JavaScript-Module ohne Pakete |
 | `test/` | Tests für Zeichner, Daten und „offenes Repo“ | `node --test` |
 
 Den Vertrag zwischen Modul und Host legt das SDK fest: [jhmod-sdk](https://github.com/Netdoc64/jhmod-sdk),
@@ -28,6 +29,9 @@ Den Vertrag zwischen Modul und Host legt das SDK fest: [jhmod-sdk](https://githu
 - **Der Mund gehört beim Sprechen dem Lippenbild.** Eine Stimmung schreibt dann keine Mundwerte.
 - **Unbekanntes wird neutral.** Eine unbekannte Stimmung, Haltung oder Stufe fällt auf die Vorgabe, eine unbekannte
   Geste fällt weg. Abgelehnt wird nur, was nicht zur Form passt.
+- **Eine Figur ist Daten.** Der Prüfer liest, vermisst und urteilt. Er führt nichts aus, lädt nichts und folgt keiner
+  Adresse. Jede Grenze und jede Liste dazu steht in `daten/figur-grenzen.json`. Prüfdateien entstehen im Test
+  (`test/hilfe/vrm-bauen.mjs`); im Repo liegt keine Figurdatei. Ein neuer Abweisungsgrund bekommt einen Test.
 - **Öffentliches Repo.** Hier steht kein Name eines bestimmten Hosts oder Rechners, kein Pfad, kein Geheimnis und
   keine Adresse außer der des SDK und dieses Repos. Keine Modelle, keine Programme. `test/offen.test.mjs` prüft das.
 - **Keine Figur, die einen echten Menschen, eine fremde Marke oder eine Figur aus Spiel oder Film nachbildet.** Die
@@ -47,6 +51,12 @@ Nach einer Änderung an `zeichner/pose.mjs` (Tabelle der Nachrichten) oder an de
 
 ```sh
 node werkzeuge/schema-erzeugen.mjs
+```
+
+Nach einer Änderung an Reglern, Formen oder Farben in `daten/figur-grenzen.json`:
+
+```sh
+node werkzeuge/figur-schema-erzeugen.mjs
 ```
 
 Ansehen: `node zeichner/testseite/dienen.mjs`, dann die genannte Adresse im Browser öffnen. Prüfe dort beide Zeichner

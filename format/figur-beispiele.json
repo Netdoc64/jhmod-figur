@@ -1,0 +1,36 @@
+{
+  "format": "jhmod-figur-werte-beispiele",
+  "fassung": 1,
+  "hinweis": "Angepasste Figuren zum Pruefen. gueltig: werden angenommen. ungueltig: werden mit genau dem genannten Code abgewiesen. Der Pruefer (pruefer/werte.mjs) und das Modul (src/anpassen.rs) lesen beide diese Datei in ihren Tests, damit sie gleich urteilen.",
+  "gueltig": [
+    {
+      "format": "jhmod-figur-werte", "fassung": 1, "id": "funke_rot", "titel": "Funke in Rot", "basiert_auf": "funke",
+      "regler": { "gesicht_breite": 0.5, "augen_groesse": -0.5, "schultern": 1 },
+      "haare": "kurz", "kleidung": "shirt",
+      "farben": { "haut": "#f1d3bd", "haare": "#a8482c", "kleidung": "#8a3d4a", "ring": "#f2c14e" },
+      "angaben": { "herkunft": "Im Modul angepasst.", "lizenz": "MIT OR Apache-2.0", "alterseinstufung": "alle" }
+    },
+    {
+      "format": "jhmod-figur-werte", "fassung": 1, "id": "schlicht", "titel": "Schlicht", "basiert_auf": "funke",
+      "regler": {}, "farben": {},
+      "angaben": { "herkunft": "Im Modul angepasst.", "lizenz": "CC0-1.0", "alterseinstufung": "alle" }
+    }
+  ],
+  "ungueltig": [
+    { "code": "format", "figur": { "format": "jhmod-figur-werte", "fassung": 2, "id": "a", "titel": "A", "basiert_auf": "funke", "angaben": { "herkunft": "x", "lizenz": "x", "alterseinstufung": "alle" } } },
+    { "code": "feld", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "a", "titel": "A", "basiert_auf": "funke", "modell": "figur.vrm", "angaben": { "herkunft": "x", "lizenz": "x", "alterseinstufung": "alle" } } },
+    { "code": "id", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "Meine Figur", "titel": "A", "basiert_auf": "funke", "angaben": { "herkunft": "x", "lizenz": "x", "alterseinstufung": "alle" } } },
+    { "code": "titel", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "a", "titel": "", "basiert_auf": "funke", "angaben": { "herkunft": "x", "lizenz": "x", "alterseinstufung": "alle" } } },
+    { "code": "grundfigur", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "a", "titel": "A", "basiert_auf": "fremd", "angaben": { "herkunft": "x", "lizenz": "x", "alterseinstufung": "alle" } } },
+    { "code": "regler", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "a", "titel": "A", "basiert_auf": "funke", "regler": { "gesicht_breite": 4 }, "angaben": { "herkunft": "x", "lizenz": "x", "alterseinstufung": "alle" } } },
+    { "code": "regler", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "a", "titel": "A", "basiert_auf": "funke", "regler": { "fluegel": 0.5 }, "angaben": { "herkunft": "x", "lizenz": "x", "alterseinstufung": "alle" } } },
+    { "code": "haare", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "a", "titel": "A", "basiert_auf": "funke", "haare": "flammen", "angaben": { "herkunft": "x", "lizenz": "x", "alterseinstufung": "alle" } } },
+    { "code": "kleidung", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "a", "titel": "A", "basiert_auf": "funke", "kleidung": 3, "angaben": { "herkunft": "x", "lizenz": "x", "alterseinstufung": "alle" } } },
+    { "code": "farbe", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "a", "titel": "A", "basiert_auf": "funke", "farben": { "haut": "rot" }, "angaben": { "herkunft": "x", "lizenz": "x", "alterseinstufung": "alle" } } },
+    { "code": "farbe", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "a", "titel": "A", "basiert_auf": "funke", "farben": { "zahn": "#000000" }, "angaben": { "herkunft": "x", "lizenz": "x", "alterseinstufung": "alle" } } },
+    { "code": "angaben", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "a", "titel": "A", "basiert_auf": "funke" } },
+    { "code": "angaben", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "a", "titel": "A", "basiert_auf": "funke", "angaben": { "herkunft": "x", "lizenz": "x", "alterseinstufung": "ab18" } } },
+    { "code": "adresse", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "a", "titel": "Mehr auf www.beispiel.example", "basiert_auf": "funke", "angaben": { "herkunft": "x", "lizenz": "x", "alterseinstufung": "alle" } } },
+    { "code": "skript", "figur": { "format": "jhmod-figur-werte", "fassung": 1, "id": "a", "titel": "A", "basiert_auf": "funke", "angaben": { "herkunft": "<script>alert(1)</script>", "lizenz": "x", "alterseinstufung": "alle" } } }
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Netdoc64/jhmod-figur/blob/main/format/figur.schema.json",
+  "title": "Angepasste Figur",
+  "description": "Werte auf einer Grundfigur: Gesichtsform, Haare, Kleidung, Farben, Körperbau. Erzeugt aus daten/figur-grenzen.json; nicht von Hand ändern. Beschreibung: format/FIGUR.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "fassung",
+    "id",
+    "titel",
+    "basiert_auf",
+    "angaben"
+  ],
+  "properties": {
+    "format": {
+      "const": "jhmod-figur-werte"
+    },
+    "fassung": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$",
+      "description": "Kennung der Figur."
+    },
+    "titel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "Name der Figur, wie ihn ein Mensch liest."
+    },
+    "basiert_auf": {
+      "enum": [
+        "funke"
+      ],
+      "description": "Die Grundfigur, auf der die Werte liegen."
+    },
+    "regler": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Je Regler ein Wert von -1 bis 1; 0 oder fehlend ist die Grundfigur.",
+      "properties": {
+        "gesicht_breite": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "Gesicht: Breite: von schmal bis breit."
+        },
+        "gesicht_laenge": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "Gesicht: Länge: von kurz bis lang."
+        },
+        "augen_abstand": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "Augen: Abstand: von eng bis weit."
+        },
+        "augen_groesse": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "Augen: Größe: von klein bis groß."
+        },
+        "brauen_hoehe": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "Brauen: Höhe: von tief bis hoch."
+        },
+        "brauen_staerke": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "Brauen: Stärke: von fein bis kräftig."
+        },
+        "hals": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "Hals: von schlank bis kräftig."
+        },
+        "schultern": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "Schultern: von schmal bis breit."
+        },
+        "statur": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "Statur: von zierlich bis kräftig."
+        }
+      }
+    },
+    "haare": {
+      "enum": [
+        "keine",
+        "kurz",
+        "mittel",
+        "lang",
+        "hoch"
+      ],
+      "description": "Form der Haare."
+    },
+    "kleidung": {
+      "enum": [
+        "keine",
+        "shirt",
+        "spitz",
+        "hoch"
+      ],
+      "description": "Form der Kleidung."
+    },
+    "farben": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Farben, die von der Grundfigur abweichen.",
+      "properties": {
+        "haut": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Haut"
+        },
+        "auge": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Augen"
+        },
+        "lippe": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Lippen"
+        },
+        "ring": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Leuchtring"
+        },
+        "haare": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Haare"
+        },
+        "kleidung": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$",
+          "description": "Kleidung"
+        }
+      }
+    },
+    "angaben": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "herkunft",
+        "lizenz",
+        "alterseinstufung"
+      ],
+      "properties": {
+        "herkunft": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Woher die Figur kommt."
+        },
+        "lizenz": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Unter welcher Lizenz die Werte stehen."
+        },
+        "alterseinstufung": {
+          "enum": [
+            "alle"
+          ],
+          "description": "Für wen die Figur gedacht ist."
+        }
+      }
+    }
+  }
+}
