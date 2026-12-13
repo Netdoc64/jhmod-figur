@@ -481,3 +481,28 @@ fn kennung_aus_dem_namen() {
     assert!(g.kennung(&"x".repeat(80)).len() <= 32);
     assert_eq!(g.kennung("über"), "uber");
 }
+
+#[test]
+fn angepasste_figur_geht_nur_an_einen_host_ab_fassung_neun() {
+    let mut m = angepasst();
+    eingabe(&mut m, "r:gesicht_breite", json!("0.5"));
+    // Fassung 8: der Host kennt das Feld nicht, die Ansicht bleibt ohne es und bei Fassung 8.
+    let a = m.ansicht().wert();
+    let f = element(&a, "fig").expect("Figur");
+    assert!(f.get("werte").is_none());
+    assert_eq!(a["ansicht"], json!(8));
+    // Fassung 9: die Werte stehen da, in fester Form und unter der Grenze des SDK.
+    schirm(&mut m, 9);
+    let a = m.ansicht().wert();
+    let f = element(&a, "fig").expect("Figur");
+    assert_eq!(a["ansicht"], json!(9));
+    assert_eq!(f["werte"]["format"], json!(anpassen::FORMAT));
+    assert_eq!(f["werte"]["regler"]["gesicht_breite"], json!(0.5));
+    assert!(f.get("figur").is_none(), "nie neben einer Figurdatei");
+    assert!(f["werte"].to_string().len() <= figur::WERTE_MAX_BYTES);
+    // Zurueck auf die Grundfigur: ohne Abweichung kein Feld, die Ansicht faellt auf Fassung 8.
+    m.ereignis(Ereignis::Knopf { id: "zurueck".into() });
+    let a = m.ansicht().wert();
+    assert!(element(&a, "fig").expect("Figur").get("werte").is_none());
+    assert_eq!(a["ansicht"], json!(8));
+}

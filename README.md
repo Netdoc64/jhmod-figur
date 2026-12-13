@@ -2,7 +2,7 @@
 
 Eine gezeichnete Figur mit Kopf und Körper, die mitspricht: Mund im Takt der Stimme, Stimmung, Blinzeln, Gesten,
 Hände im Takt der Rede, eine Kamera, die dem Gespräch folgt.
-Gebaut als JHMOD-Modul mit dem [JHMOD-SDK](https://github.com/Netdoc64/jhmod-sdk) (`jhmod-modul` ab 5.2, ABI 5,
+Gebaut als JHMOD-Modul mit dem [JHMOD-SDK](https://github.com/Netdoc64/jhmod-sdk) (`jhmod-modul` ab 5.3, ABI 5,
 Ansicht 8).
 
 Die Figur ist ab Werk **aus**. Sie führt nichts aus: sie zeigt und spricht nur, was der Host ohnehin sagt.
@@ -91,8 +91,8 @@ freigeben ist Sache des Hosts und eines Menschen.
 
 | Teil | Stand |
 |---|---|
-| Modul 0.2.0 | fertig, mit Tests: Schalter, Anpassen, Speichern, Weitergeben als Text |
-| Angepasste Figur beim Host | das Modul nennt sie dem Host **noch nicht**: dafür braucht die Ansicht ein neues Feld im SDK. Bis dahin zeigt ein Host die Grundfigur, und das Modul sagt das im Bereich „Anpassen“ |
+| Modul 0.3.0 | fertig, mit Tests: Schalter, Anpassen, Speichern, Weitergeben als Text, angepasste Figur an den Host |
+| Angepasste Figur beim Host | das Modul nennt sie im Feld `werte` der Figur (Ansicht 9, SDK 5.3), sobald der Host mit `schirm` mindestens Fassung 9 meldet und die Figur von der Grundfigur abweicht. Ein älterer Host zeigt die Grundfigur, und das Modul sagt das im Bereich „Anpassen“. **Nicht in einem Host angesehen**, nur gegen den Vertrag getestet |
 | Zeichner: angepasste Figur | Maße, Haare, Kleidung und Farben in WebGPU und im Ersatzbild; auf der Testseite angesehen (`?figur=0`). Haare und Kleidung sind aufgemalte Flächen, keine eigene Form |
 | Zeichner: Ablauf, WebGPU, Ersatzbild 2D | fertig, mit Tests; auf der Testseite angesehen |
 | Zeichner: WebGL2 als Zwischenstufe | **nicht gebaut**; ohne WebGPU kommt gleich das Ersatzbild |
