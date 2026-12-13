@@ -1,0 +1,32 @@
+{
+  "format": "jhmod-figur-vrm-ausdruecke",
+  "fassung": 1,
+  "hinweis": "Wie die 52 Gesichtswerte (format/gesichtswerte.json) auf die Ausdruecke einer Figurdatei im Format VRM gehen. Geaendert wird hier, nie im Code. Erster Weg, direkt: traegt die Datei einen Ausdruck oder eine Form mit dem Namen eines Gesichtswerts (Gross- und Kleinschreibung zaehlt nicht), treibt der Wert sie eins zu eins. Zweiter Weg, ersatz: fuer alles, was die Datei nicht direkt traegt. Jeder Eintrag nennt einen Ausdruck der Datei (Namen nach VRM 1.0) und woraus er entsteht: die Summe aus Gesichtswert mal Anteil, begrenzt auf 0 bis 1. Ein Eintrag gilt nur, wenn keiner seiner Gesichtswerte mit positivem Anteil schon direkt geht (sonst bewegte sich der Mund doppelt). nurOhne: der Eintrag gilt nur, wenn die Datei keinen der genannten Ausdruecke hat. vrm0: Namen der aelteren Fassung 0.x und ihr Name nach 1.0. ohneErsatz: Gesichtswerte, fuer die es keinen Ersatz gibt; ohne direkte Form bleiben sie ohne Wirkung. Ein Test haelt fest, dass jeder der 52 Werte entweder in ersatz oder in ohneErsatz steht.",
+  "vrm0": {
+    "a": "aa", "i": "ih", "u": "ou", "e": "ee", "o": "oh",
+    "blink": "blink", "blink_l": "blinkLeft", "blink_r": "blinkRight",
+    "joy": "happy", "angry": "angry", "sorrow": "sad", "fun": "relaxed",
+    "lookup": "lookUp", "lookdown": "lookDown", "lookleft": "lookLeft", "lookright": "lookRight",
+    "neutral": "neutral"
+  },
+  "ersatz": [
+    { "ausdruck": "aa", "aus": { "jawOpen": 1, "mouthFunnel": -0.6, "mouthPucker": -0.6 } },
+    { "ausdruck": "oh", "aus": { "mouthFunnel": 1, "mouthRollLower": 0.2, "mouthRollUpper": 0.2 } },
+    { "ausdruck": "ou", "aus": { "mouthPucker": 1 } },
+    { "ausdruck": "ih", "aus": { "mouthStretchLeft": 0.5, "mouthStretchRight": 0.5, "mouthLowerDownLeft": 0.25, "mouthLowerDownRight": 0.25, "mouthUpperUpLeft": 0.25, "mouthUpperUpRight": 0.25 } },
+    { "ausdruck": "ee", "aus": { "mouthDimpleLeft": 0.5, "mouthDimpleRight": 0.5, "mouthPressLeft": 0.25, "mouthPressRight": 0.25 } },
+    { "ausdruck": "blinkLeft", "aus": { "eyeBlinkLeft": 1 } },
+    { "ausdruck": "blinkRight", "aus": { "eyeBlinkRight": 1 } },
+    { "ausdruck": "blink", "aus": { "eyeBlinkLeft": 0.5, "eyeBlinkRight": 0.5 }, "nurOhne": ["blinkLeft", "blinkRight"] },
+    { "ausdruck": "happy", "aus": { "mouthSmileLeft": 0.5, "mouthSmileRight": 0.5, "cheekSquintLeft": 0.25, "cheekSquintRight": 0.25 } },
+    { "ausdruck": "sad", "aus": { "mouthFrownLeft": 0.5, "mouthFrownRight": 0.5, "mouthShrugLower": 0.25, "mouthShrugUpper": 0.25 } },
+    { "ausdruck": "angry", "aus": { "browDownLeft": 0.5, "browDownRight": 0.5, "noseSneerLeft": 0.25, "noseSneerRight": 0.25 } },
+    { "ausdruck": "surprised", "aus": { "eyeWideLeft": 0.4, "eyeWideRight": 0.4, "browInnerUp": 0.3, "browOuterUpLeft": 0.15, "browOuterUpRight": 0.15 } },
+    { "ausdruck": "relaxed", "aus": { "eyeSquintLeft": 0.5, "eyeSquintRight": 0.5 } },
+    { "ausdruck": "lookUp", "aus": { "eyeLookUpLeft": 0.5, "eyeLookUpRight": 0.5 } },
+    { "ausdruck": "lookDown", "aus": { "eyeLookDownLeft": 0.5, "eyeLookDownRight": 0.5 } },
+    { "ausdruck": "lookLeft", "aus": { "eyeLookOutLeft": 0.5, "eyeLookInRight": 0.5 } },
+    { "ausdruck": "lookRight", "aus": { "eyeLookInLeft": 0.5, "eyeLookOutRight": 0.5 } }
+  ],
+  "ohneErsatz": ["jawForward", "jawLeft", "jawRight", "mouthClose", "mouthLeft", "mouthRight", "cheekPuff", "tongueOut"]
+}
