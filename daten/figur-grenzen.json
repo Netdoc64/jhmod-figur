@@ -78,7 +78,7 @@
     "texelMax": 134217728,
     "nurHinweis": ["dreiecke", "knoten", "knochen", "netze", "textur"],
     "anpassung": {
-      "dreiecke": "Auf schwächeren Rechnern lässt der Zeichner Teile weg, die nicht mehr in den Speicher passen.",
+      "dreiecke": "Auf schwächeren Rechnern dünnt der Zeichner die Figur aus, bis sie in den Speicher passt.",
       "knoten": "Die Figur wird trotzdem gelesen, solange der Rechner sie fasst.",
       "knochen": "Die Figur wird trotzdem gelesen, solange der Rechner sie fasst.",
       "netze": "Die Figur wird trotzdem gelesen, solange der Rechner sie fasst.",
