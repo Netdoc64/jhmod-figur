@@ -3,7 +3,7 @@
   "fassung": 1,
   "hinweis": "Alle Grenzen und Listen fuer Figuren: angepasste Figuren (Werte auf einer Grundfigur, format/FIGUR.md) und Figurdateien im Format VRM. Geaendert wird hier, nie im Code. Der Pruefer (pruefer/) und das Modul (src/) lesen dieselbe Datei.",
   "werte": {
-    "hinweis": "Angepasste Figur. regler: Wert -1 bis 1, 0 ist die Grundfigur; wirkung nennt je Mass des Zeichners (und bei Listen die Stelle) den Anteil, um den der Regler bei 1 vergroessert. haare und kleidung: Formen mit den Zahlen, die der Zeichner braucht (halbe Kopfhoehe = 1, Ursprung in der Kopfmitte). farben: welche Farben eine angepasste Figur setzen darf, mit einer Auswahl fuer die Ansicht des Moduls; die Datei selbst darf jede Farbe #rrggbb nennen. stufen: die Schritte, die das Modul je Regler anbietet.",
+    "hinweis": "Angepasste Figur. regler: Wert -1 bis 1, 0 ist die Grundfigur; wirkung nennt je Mass des Zeichners (und bei Listen die Stelle) den Anteil, um den der Regler bei 1 vergroessert. haare und kleidung: Formen mit den Zahlen, die der Zeichner braucht (halbe Kopfhoehe = 1, Ursprung in der Kopfmitte). Haare: ansatz = Hoehe des Haaransatzes in der Gesichtsmitte, seite = bis wohin die Haare seitlich und hinten reichen, oben = wie hoch sie stehen. Kleidung: ausschnitt = Tiefe unter dem Schulterrand, spitz = 0 rund bis 1 spitz, kragen = Hoehe am Hals. farben: welche Farben eine angepasste Figur setzen darf, mit einer Auswahl fuer die Ansicht des Moduls; die Datei selbst darf jede Farbe #rrggbb nennen. stufen: die Schritte, die das Modul je Regler anbietet.",
     "dateiMax_bytes": 8192,
     "idMuster": "^[a-z][a-z0-9_]{0,31}$",
     "titelMax": 60,
@@ -42,11 +42,11 @@
     "haareZahlen": { "ansatz": [0.3, 0.8], "seite": [-1.4, 0.5], "oben": [0, 0.3] },
     "kleidung": {
       "keine": { "titel": "Keine" },
-      "shirt": { "titel": "Shirt", "ausschnitt": 0.16, "spitz": 0 },
-      "spitz": { "titel": "Spitzer Ausschnitt", "ausschnitt": 0.14, "spitz": 0.7 },
-      "hoch": { "titel": "Hoher Kragen", "ausschnitt": 0.34, "spitz": 0 }
+      "shirt": { "titel": "Shirt", "ausschnitt": 0.16, "spitz": 0, "kragen": 0 },
+      "spitz": { "titel": "Spitzer Ausschnitt", "ausschnitt": 0.24, "spitz": 0.8, "kragen": 0 },
+      "hoch": { "titel": "Hoher Kragen", "ausschnitt": 0, "spitz": 0, "kragen": 0.3 }
     },
-    "kleidungZahlen": { "ausschnitt": [0, 0.5], "spitz": [0, 1] },
+    "kleidungZahlen": { "ausschnitt": [0, 0.5], "spitz": [0, 1], "kragen": [0, 0.5] },
     "farben": {
       "haut": { "titel": "Haut", "auswahl": [["#bfe6e0", "Türkis hell"], ["#f1d3bd", "Hell"], ["#d9a982", "Mittel"], ["#9c6b4a", "Dunkel"], ["#cdd3f5", "Flieder"], ["#d6e9b8", "Lindgrün"]] },
       "auge": { "titel": "Augen", "auswahl": [["#1f6f7a", "Petrol"], ["#3b5fb3", "Blau"], ["#4c7a3a", "Grün"], ["#6b4a2e", "Braun"], ["#7a3f8c", "Violett"]] },

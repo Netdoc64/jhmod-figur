@@ -70,7 +70,7 @@ test('Angepasste Figur: anwenden ersetzt Farben, rechnet Masse und nimmt die Zah
   assert.ok(Math.abs(f.masse.augeR[0] - 0.9) < 1e-9 && Math.abs(f.masse.augeR[1] - 0.9) < 1e-9 && Math.abs(f.masse.iris - 0.9) < 1e-9);
   assert.ok(Math.abs(f.masse.schulter[0] - 1.18) < 1e-9);
   assert.deepEqual(f.haare, { ansatz: 0.58, seite: 0.2, oben: 0.04 });
-  assert.deepEqual(f.kleidung, { ausschnitt: 0.16, spitz: 0 });
+  assert.deepEqual(f.kleidung, { ausschnitt: 0.16, spitz: 0, kragen: 0 });
   assert.equal(f.basiert_auf, 'funke');
   assert.equal(funke.farben.haut, '#bfe6e0', 'die Grundfigur bleibt unveraendert');
 
