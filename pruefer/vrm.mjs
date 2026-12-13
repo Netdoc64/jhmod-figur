@@ -161,6 +161,7 @@ function vermesse(gltf, bin, g, nein, gross) {
   }
   for (const haut of liste(gltf.skins)) masse.knochen = Math.max(masse.knochen, liste(haut?.joints).length);
 
+  let bildZuGross = false; // ein einzelnes Bild ueber bildFest: dann nennt die Summe nicht dasselbe noch einmal
   liste(gltf.images).forEach((bild, i) => {
     const stelle = `images[${i}]`;
     if (!istObjekt(bild) || !ganz(bild.bufferView)) return nein('kaputt', stelle, 'Ein Bild liegt nicht in der Datei.');
@@ -176,6 +177,7 @@ function vermesse(gltf, bin, g, nein, gross) {
     // koennen Masse nennen, die dabei den Speicher fuellen. Diese Grenze weist immer ab, auch wenn textur nur Hinweis ist.
     const fest = istObjekt(g.bildFest) ? g.bildFest : null;
     if (fest && !(m.breite <= fest.kante_px && m.hoehe <= fest.kante_px && m.breite * m.hoehe <= fest.bildpunkte)) {
+      bildZuGross = true;
       return nein('groesse', stelle, `Ein Bild ist ${m.breite} × ${m.hoehe} Bildpunkte groß. Mehr als ${fest.kante_px} je Kante oder ${fest.bildpunkte} Bildpunkte entpackt der Zeichner nicht: das Bild kleiner neu ausgeben.`);
     }
     if (m.breite > g.texturMax_px || m.hoehe > g.texturMax_px) gross('textur', stelle, `Ein Bild ist ${m.breite} × ${m.hoehe} Bildpunkte groß, die Schwelle liegt bei ${g.texturMax_px} je Kante.`);
@@ -190,7 +192,7 @@ function vermesse(gltf, bin, g, nein, gross) {
   zu(masse.texturen, g.texturenMax, 'textur', 'Bilder');
   zu(masse.texel, g.texelMax, 'textur', 'Bildpunkte aller Bilder zusammen');
   // Wie je Bild: die Summe, die der Zeichner hoechstens entpackt. Schutz, weist immer ab.
-  if (istObjekt(g.bildFest) && ganz(g.bildFest.alleBilder_bildpunkte) && masse.texel > g.bildFest.alleBilder_bildpunkte) {
+  if (istObjekt(g.bildFest) && ganz(g.bildFest.alleBilder_bildpunkte) && !bildZuGross && masse.texel > g.bildFest.alleBilder_bildpunkte) {
     nein('groesse', 'images', `Die Bilder der Datei haben zusammen ${masse.texel} Bildpunkte. Mehr als ${g.bildFest.alleBilder_bildpunkte} entpackt der Zeichner nicht: Bilder kleiner neu ausgeben.`);
   }
   return masse;
