@@ -6,7 +6,7 @@ Diese Datei ist für dich, den Coding-Agenten. Der Mensch muss weder Rust noch W
 
 | Ordner | Was | Sprache |
 |---|---|---|
-| `src/`, `jhmod.json`, `ki.md` | das Modul: Stand, Schalter, das Element `figur` in der Ansicht | Rust, `wasm32-unknown-unknown` |
+| `src/`, `jhmod.json`, `ki.md` | das Modul: Stand, Schalter, das Element `figur` in der Ansicht, Bereich „Anpassen“ (`src/anpassen.rs`) | Rust, `wasm32-unknown-unknown` |
 | `zeichner/` | der Zeichner: Ablauf (`pose.mjs`), Körper (`koerper.mjs`), Kamera (`kamera.mjs`), Detailstufen (`detail.mjs`), Gesichtsform (`gesicht.mjs`), WebGPU (`raum.mjs`), Ersatzbild in 2D (`flach.mjs`), Einstieg (`zeichner.mjs`), Testseite | JavaScript-Module ohne Pakete |
 | `format/` | Steuerformat (Schema, Beispiele, Beschreibung) und die Namen der 52 Gesichtswerte | JSON, Markdown |
 | `daten/` | Stimmungen, Haltungen, Gesten; Körper mit Bewegungen; Kamera; Detailstufen; Grenzen des Zeichners; Sperrliste | JSON |

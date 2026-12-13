@@ -29,6 +29,37 @@ export const MASSE = Object.freeze({
   nacken: 0.9,
 });
 
+/**
+ * Masse einer Figur: `MASSE`, je Mass malgenommen mit dem Anteil aus `figur.masse` (1 = unveraendert). `anteil` ist
+ * der kleinste und groesste erlaubte Anteil (Grenzen des Zeichners, `figur.masseAnteil`); ohne ihn bleibt alles wie
+ * in `MASSE`. Unbekannte Namen und alles, was keine Zahl ist, aendern nichts.
+ */
+export function masseFuer(figur, anteil) {
+  const eigen = figur && figur.masse !== null && typeof figur.masse === 'object' ? figur.masse : {};
+  const [min, max] = Array.isArray(anteil) && anteil.length === 2 ? anteil : [1, 1];
+  const mal = (wert, f) => (typeof f === 'number' && Number.isFinite(f) ? wert * Math.min(max, Math.max(min, f)) : wert);
+  const aus = {};
+  for (const [name, wert] of Object.entries(MASSE)) {
+    const f = Object.hasOwn(eigen, name) ? eigen[name] : undefined;
+    aus[name] = Array.isArray(wert) ? wert.map((w, i) => mal(w, Array.isArray(f) ? f[i] : undefined)) : mal(wert, f);
+  }
+  return aus;
+}
+
+/**
+ * Zahlen einer Form der Figur (Haare, Kleidung), begrenzt nach `bereiche` (`{ name: [min, max] }` aus den Grenzen
+ * des Zeichners). Liefert `null`, wenn die Figur die Form nicht nennt oder eine Zahl fehlt: dann wird sie nicht gezeichnet.
+ */
+export function formFuer(roh, bereiche) {
+  if (roh === null || typeof roh !== 'object' || !bereiche) return null;
+  const aus = {};
+  for (const [name, [min, max]] of Object.entries(bereiche)) {
+    if (typeof roh[name] !== 'number' || !Number.isFinite(roh[name])) return null;
+    aus[name] = Math.min(max, Math.max(min, roh[name]));
+  }
+  return aus;
+}
+
 /** Farbe `#rrggbb` als drei Anteile 0 bis 1; Unlesbares wird mittelgrau. */
 export function farbe(hex) {
   const m = /^#([0-9a-f]{6})$/i.exec(typeof hex === 'string' ? hex : '');

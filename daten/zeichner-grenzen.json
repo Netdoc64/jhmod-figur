@@ -28,5 +28,11 @@
     "sparsam": { "titel": "Sparsam", "bildrate": 30 },
     "ersatz": { "titel": "Ersatzbild", "bildrate": 20 }
   },
-  "stufeVorgabe": "voll"
+  "stufeVorgabe": "voll",
+  "figur": {
+    "hinweis": "Was der Zeichner von einer angepassten Figur nimmt. masseAnteil: kleinster und groesster Anteil, um den eine Figur ein Mass aendern darf. haare, kleidung: erlaubter Bereich je Zahl der Form; fehlt eine Zahl, wird die Form nicht gezeichnet.",
+    "masseAnteil": [0.6, 1.5],
+    "haare": { "ansatz": [0.3, 0.8], "seite": [-1.4, 0.5], "oben": [0, 0.3] },
+    "kleidung": { "ausschnitt": [0, 0.5], "spitz": [0, 1], "kragen": [0, 0.5] }
+  }
 }

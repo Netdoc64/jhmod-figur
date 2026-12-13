@@ -7,6 +7,19 @@ Ansicht 8).
 
 Die Figur ist ab Werk **aus**. Sie führt nichts aus: sie zeigt und spricht nur, was der Host ohnehin sagt.
 
+## Anpassen
+
+Im Bereich „Anpassen“ stellt ein Mensch Gesichtsform, Haare, Kleidung, Farben und Körperbau ein. Das sind **Werte auf
+der Grundfigur**, kein eigenes Modell ([`format/FIGUR.md`](format/FIGUR.md)).
+
+| Schritt | Was geschieht |
+|---|---|
+| Regler, Formen, Farben | ändern den Entwurf; jede Änderung wird geprüft, Unzulässiges ändert nichts |
+| „Als Zusatz speichern“ | legt die Figur unter ihrem Namen im Speicher des Moduls ab; sie gilt sofort und nach jedem Neustart |
+| „Weitergeben und übernehmen“ | zeigt die Figur als kurzen Text zum Kopieren und nimmt einen solchen Text an; so kommt sie auf einen zweiten Rechner |
+
+Ein Text, der keine Figur ist, wird mit Grund abgewiesen. Er wird geprüft und nie ausgeführt.
+
 ## Was hier liegt
 
 | Teil | Ort | Wozu |
@@ -59,7 +72,8 @@ der Host schreibt dort Ursache und nächsten Schritt hinein.
 node zeichner/testseite/dienen.mjs
 ```
 
-Dann die genannte Adresse öffnen. Die Testseite hat keine Stimme: „Sprechen“ bewegt nur den Mund, nach einer groben
+Dann die genannte Adresse öffnen. Mit `?figur=0` am Ende der Adresse zeigt die Seite eine angepasste Figur aus
+[`format/figur-beispiele.json`](format/figur-beispiele.json). Die Testseite hat keine Stimme: „Sprechen“ bewegt nur den Mund, nach einer groben
 Schätzung je Buchstabe. Mit „Ersatzbild erzwingen“ läuft das 2D-Bild auch auf einem Rechner mit WebGPU.
 
 ## Bauen und prüfen
@@ -77,7 +91,9 @@ freigeben ist Sache des Hosts und eines Menschen.
 
 | Teil | Stand |
 |---|---|
-| Modul 0.1.0 | fertig, mit Tests |
+| Modul 0.2.0 | fertig, mit Tests: Schalter, Anpassen, Speichern, Weitergeben als Text |
+| Angepasste Figur beim Host | das Modul nennt sie dem Host **noch nicht**: dafür braucht die Ansicht ein neues Feld im SDK. Bis dahin zeigt ein Host die Grundfigur, und das Modul sagt das im Bereich „Anpassen“ |
+| Zeichner: angepasste Figur | Maße, Haare, Kleidung und Farben in WebGPU und im Ersatzbild; auf der Testseite angesehen (`?figur=0`). Haare und Kleidung sind aufgemalte Flächen, keine eigene Form |
 | Zeichner: Ablauf, WebGPU, Ersatzbild 2D | fertig, mit Tests; auf der Testseite angesehen |
 | Zeichner: WebGL2 als Zwischenstufe | **nicht gebaut**; ohne WebGPU kommt gleich das Ersatzbild |
 | Figur | nur Kopf und Schultern der Beispielfigur; Körper und Detailstufen folgen |

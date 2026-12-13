@@ -2,14 +2,18 @@
 // ohne Grafikeinheit. Nimmt dieselbe Gesichtsform (gesicht.mjs) und dieselben Gelenkpunkte (koerper.mjs) wie der
 // Zeichner im Raum.
 
-import { MASSE, gesichtsform } from './gesicht.mjs';
+import { formFuer, gesichtsform, masseFuer } from './gesicht.mjs';
 import { koerperform, ruhelage } from './koerper.mjs';
 
 /** Erzeugt den 2D-Zeichner auf `flaeche` (Canvas oder OffscreenCanvas). Liefert null, wenn es keine 2D-Flaeche gibt. */
-export function erzeugeFlach(flaeche, figur, koerper) {
+export function erzeugeFlach(flaeche, figur, koerper, grenzen = null) {
   const ctx = flaeche.getContext('2d');
   if (!ctx) return null;
   const f = figur.farben;
+  // Masse und Formen der Figur: eine angepasste Figur aendert sie in den Grenzen des Zeichners.
+  const MASSE = masseFuer(figur, grenzen?.figur?.masseAnteil);
+  const haare = f.haare ? formFuer(figur.haare, grenzen?.figur?.haare) : null;
+  const schnitt = f.kleidung ? formFuer(figur.kleidung, grenzen?.figur?.kleidung) : null;
   const kleid = f.kleidung ?? f.haut;
   const m = koerper.masse;
   const form = {};
@@ -117,6 +121,31 @@ export function erzeugeFlach(flaeche, figur, koerper) {
     }
     // Hals
     zweimal(f.haut, (mehr) => glied(k.halsUnten, k.halsOben, mehr));
+    if (schnitt) {
+      // Ausschnitt in Hautfarbe (rund bis spitz), darueber der Kragen am Hals.
+      const oben = k.guertel[1] + MASSE.schulter[1];
+      const mitte = k.halsUnten[0];
+      const weit = MASSE.halsR * 1.6;
+      ctx.strokeStyle = f.linie;
+      ctx.lineWidth = rand;
+      if (schnitt.ausschnitt > 0) {
+        ctx.fillStyle = f.haut;
+        ctx.beginPath();
+        ctx.moveTo(mitte - weit, oben);
+        ctx.quadraticCurveTo(mitte - weit * (1 - schnitt.spitz), oben - schnitt.ausschnitt, mitte, oben - schnitt.ausschnitt);
+        ctx.quadraticCurveTo(mitte + weit * (1 - schnitt.spitz), oben - schnitt.ausschnitt, mitte + weit, oben);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      if (schnitt.kragen > 0) {
+        ctx.fillStyle = kleid;
+        ctx.beginPath();
+        ctx.rect(mitte - MASSE.halsR - rand, oben - 0.05, (MASSE.halsR + rand) * 2, schnitt.kragen + 0.05);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
 
     // Kopf: dreht um den Nacken.
     ctx.save();
@@ -127,6 +156,24 @@ export function erzeugeFlach(flaeche, figur, koerper) {
     // Drehen und Nicken verschieben das Gesicht auf dem Kopf.
     const dx = Math.sin(pose.kopf.dreh * rad) * 0.55;
     const dy = -Math.sin(pose.kopf.nick * rad) * 0.5;
+
+    // Haare hinter dem Kopf: ein Schopf, der bis `seite` herabreicht.
+    if (haare) {
+      const breit = MASSE.kopf[0] + 0.05 + haare.oben * 0.3;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-3, haare.seite, 6, 6);
+      ctx.clip();
+      ctx.fillStyle = f.haare;
+      ctx.strokeStyle = f.linie;
+      ctx.lineWidth = rand;
+      ctx.beginPath();
+      ctx.ellipse(dx * 0.15, haare.oben * 0.5, breit, MASSE.kopf[1] + 0.04 + haare.oben, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (haare.seite < 0) ctx.fillRect(-breit, haare.seite, breit * 2, -haare.seite);
+      ctx.restore();
+    }
 
     // Leuchtring
     ctx.strokeStyle = f.ring;
@@ -143,6 +190,27 @@ export function erzeugeFlach(flaeche, figur, koerper) {
     ctx.ellipse(0, -g.kiefer * 0.03, MASSE.kopf[0], MASSE.kopf[1] + g.kiefer * 0.03, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+
+    // Haare auf dem Kopf: alles ueber dem Haaransatz, der zur Seite hin abfaellt.
+    if (haare) {
+      const unten = Math.max(haare.seite, MASSE.augeY + 0.07);
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(0, haare.oben * 0.5, MASSE.kopf[0] + rand, MASSE.kopf[1] + rand + haare.oben, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = f.haare;
+      ctx.strokeStyle = f.linie;
+      ctx.lineWidth = rand;
+      ctx.beginPath();
+      ctx.moveTo(-2, 2);
+      ctx.lineTo(-MASSE.kopf[0] + dx * 0.3, unten + dy);
+      ctx.quadraticCurveTo(dx * 0.3, 2 * (haare.ansatz + dy) - (unten + dy), MASSE.kopf[0] + dx * 0.3, unten + dy);
+      ctx.lineTo(2, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Augen und Brauen. Index 0 ist die linke Seite der Figur, im Bild rechts.
     for (let i = 0; i < 2; i++) {
