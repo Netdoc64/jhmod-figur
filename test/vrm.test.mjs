@@ -138,16 +138,46 @@ test('Leser: ueber dem Budget der Formpunkte bleibt eine Form ohne Wirkung; die 
   assert.equal(leer.netze.flatMap((n) => n.teile).flatMap((t) => t.formen).reduce((s, f) => s + f.stellen.length, 0), 0);
 });
 
-test('Leser: ein Netzteil ueber dem Budget der Punkte wird weggelassen, nicht die Figur abgewiesen', () => {
+test('Leser: eine Figur ueber dem Budget der Punkte wird ausgeduennt und bleibt ganz', () => {
+  const voll = leseVrm(prueffigur(), regeln).modell;
+  const punkte = voll.netze[0].teile[0].punkte.length / 3;
+  assert.deepEqual([voll.ausgeduennt.teile, voll.hinweise], [0, []]);
+  const doppelt = prueffigur({ aendern: (g) => { g.meshes[0].primitives.push(structuredClone(g.meshes[0].primitives[0])); } });
+  for (const max of [punkte * 2 - 1, punkte, Math.floor(punkte * 0.6)]) {
+    const m = leseVrm(doppelt, { ...regeln, punkteMax: max }).modell;
+    const teile = m.netze[0].teile;
+    assert.equal(teile.length, 2, 'kein Teil faellt weg');
+    const zahl = teile.reduce((s, t) => s + t.punkte.length / 3, 0);
+    assert.ok(zahl <= max && zahl > 0, `${zahl} <= ${max}`);
+    assert.deepEqual([m.ausgeduennt.teile, m.ausgeduennt.von, m.ausgeduennt.auf, m.ausgelassen.teile], [2, punkte * 2, zahl, 0]);
+    assert.match(m.hinweise[0], /ausgedünnt/);
+    for (const t of teile) {
+      const n = t.punkte.length / 3;
+      assert.ok(t.verweise.length >= 3 && t.verweise.length % 3 === 0);
+      assert.ok(t.verweise.every((v) => v < n));
+      // Jedes Feld folgt denselben Punkten, auch Knochen und Formen.
+      assert.deepEqual([t.normalen?.length ?? n * 3, t.uv?.length ?? n * 2, t.gelenke?.length ?? n * 4, t.gewichte?.length ?? n * 4], [n * 3, n * 2, n * 4, n * 4]);
+      for (const f of t.formen) assert.ok(f.stellen.every((s) => s < n) && f.delta.length === f.stellen.length * 3);
+    }
+    // Die Figur bleibt so gross, wie sie war (auf eine Gitterzelle genau).
+    const hoch = (k) => k.max[1] - k.min[1];
+    assert.ok(Math.abs(hoch(m.kasten) - hoch(voll.kasten)) < hoch(voll.kasten) * 0.25);
+  }
+  // Bliebe einem Teil weniger als mindestPunkte, faellt es weg; bleibt keines, sagt der Leser, woran es liegt.
+  assert.match(leseVrm(prueffigur(), { ...regeln, punkteMax: regeln.ausduennen.mindestPunkte - 1 }).fehler, /für diesen Rechner zu groß/);
+});
+
+test('Leser: ohne Ausduennen wird ein Netzteil ueber dem Budget weggelassen, nicht die Figur abgewiesen', () => {
+  const fest = { ...regeln, ausduennen: { an: false } };
   const punkte = leseVrm(prueffigur(), regeln).modell.netze[0].teile[0].punkte.length / 3;
   const doppelt = prueffigur({ aendern: (g) => { g.meshes[0].primitives.push(structuredClone(g.meshes[0].primitives[0])); } });
-  assert.equal(leseVrm(doppelt, { ...regeln, punkteMax: punkte * 2 }).modell.ausgelassen.teile, 0);
-  const m = leseVrm(doppelt, { ...regeln, punkteMax: punkte * 2 - 1 }).modell;
+  assert.equal(leseVrm(doppelt, { ...fest, punkteMax: punkte * 2 }).modell.ausgelassen.teile, 0);
+  const m = leseVrm(doppelt, { ...fest, punkteMax: punkte * 2 - 1 }).modell;
   assert.equal(m.netze[0].teile.length, 1);
   assert.deepEqual([m.ausgelassen.teile, m.ausgelassen.punkte], [1, punkte]);
   assert.match(m.hinweise[0], /1 Teile der Figur weggelassen/);
   // Passt gar nichts, sagt der Leser, woran es liegt.
-  assert.match(leseVrm(prueffigur(), { ...regeln, punkteMax: punkte - 1 }).fehler, /für diesen Rechner zu groß/);
+  assert.match(leseVrm(prueffigur(), { ...fest, punkteMax: punkte - 1 }).fehler, /für diesen Rechner zu groß/);
 });
 
 test('Grenzen je Rechner: die hoechste erreichte Stufe ersetzt die Grundwerte, ohne Angabe gelten die Grundwerte', () => {

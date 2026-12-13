@@ -77,7 +77,7 @@ es in `anpassungen` (Codes `dreiecke`, `knoten`, `knochen`, `netze`, `textur`) u
 | Wer | Was geschieht über der Schwelle | Wo es steht |
 |---|---|---|
 | Prüfer | Hinweis, keine Abweisung, solange der Code in `vrm.nurHinweis` steht | [`daten/figur-grenzen.json`](../daten/figur-grenzen.json) |
-| Zeichner | Bilder werden beim Entpacken verkleinert; ein Netzteil oder eine Form, die nicht mehr in das Budget des Rechners passt, wird weggelassen und genannt | [`daten/zeichner-grenzen.json`](../daten/zeichner-grenzen.json), Abschnitt `vrm` |
+| Zeichner | Bilder werden beim Entpacken verkleinert; eine Figur über dem Budget des Rechners wird ausgedünnt (nahe Punkte werden zu einem), eine Form über dem Budget weggelassen; beides wird genannt | [`daten/zeichner-grenzen.json`](../daten/zeichner-grenzen.json), Abschnitt `vrm` |
 | Rechner | ab wie viel Arbeitsspeicher welche Werte gelten | dort `vrm.rechner.stufen` |
 
 Fest bleiben die Größe der Datei und ihres beschreibenden Teils (`dateiMax_bytes`, `jsonMax_bytes`), die Tiefe und die
@@ -147,7 +147,7 @@ Der Zeichner ([`zeichner/vrm/`](../zeichner/vrm/laden.mjs)) zeichnet eine Figurd
 | Federknochen (`VRMC_springBone`), Zwänge zwischen Knoten | Haare und Kleidung bleiben starr |
 | Umrisslinien, Schattierungsbilder und die übrigen Angaben von `VRMC_materials_mtoon` | Farbe und Bild je Stoff mit einem weichen Licht |
 | Formen, die Normalen ändern; dünn besetzte Zahlenfelder | die Normalen bleiben die der Ruhe; eine Datei mit dünn besetzten Feldern wird mit einem Satz abgelehnt |
-| Netze vereinfachen (weniger Dreiecke rechnen) | Bilder über `vrm.texturKante_px` werden verkleinert; ein Netzteil über dem Budget des Rechners wird ganz weggelassen, nicht ausgedünnt |
+| Netze vereinfachen (weniger Dreiecke rechnen) | Bilder über `vrm.texturKante_px` werden verkleinert; ein Netz über dem Budget des Rechners wird grob ausgedünnt (Punkte je Gitterzelle zusammengelegt); ein feineres Verfahren, das Kanten und Nähte schont, gibt es nicht |
 | gepackte Netze und Bilder (Draco, Meshopt, KTX2, WebP) | der Prüfer nennt es mit dem Satz, was zu tun ist |
 | Bewegungsabläufe der Datei (`animations`) | werden nicht abgespielt |
 | Ersatzbild in 2D der Datei | ohne WebGPU erscheint die mitgelieferte Figur |

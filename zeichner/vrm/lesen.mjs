@@ -61,6 +61,70 @@ export function knochenName(name, tafel) {
  * Datei ohne VRM-Angaben keine Knochen, und die Figur steht still.
  * Liefert `{ modell }` oder `{ fehler }`. `modell.hinweise` nennt, was fuer diesen Rechner weggelassen wurde.
  */
+/**
+ * Duennt ein Netzteil auf hoechstens `ziel` Punkte aus: Punkte, die in dieselbe Zelle eines Gitters fallen, werden zu
+ * einem (dem ersten der Zelle), Dreiecke ohne Flaeche fallen weg. Die Zellgroesse wird gesucht, bis die Zahl passt.
+ * Punkte am selben Ort, die an verschiedenen Stellen des Bildes liegen (Naht der Textur), bleiben getrennt: sonst
+ * zoege ein Dreieck quer ueber das Bild.
+ * Liefert { behalten (alte Nummer je neuem Punkt), verweise } oder null, wenn dabei kein Dreieck uebrig bleibt.
+ */
+function duenneAus(punkte, verweise, ziel, uv = null) {
+  const n = punkte.length / 3;
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < punkte.length; i++) { const v = punkte[i], a = i % 3; if (v < min[a]) min[a] = v; if (v > max[a]) max[a] = v; }
+  const weite = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2]);
+  if (!(weite > 0) || !Number.isFinite(weite)) return null;
+  const zelle = new Float64Array(n);
+  const zaehle = (r) => {
+    const f = r / weite, seite = r + 1;
+    // Das Bild wird groeber geteilt als der Raum; die Nummer der Zelle muss eine ganze Zahl bleiben, die JS genau haelt.
+    const q = uv ? Math.max(1, Math.min(Math.ceil(r / 4), Math.floor(Math.sqrt(Number.MAX_SAFE_INTEGER / seite ** 3)))) : 1;
+    const bild = (v) => { const g = Math.floor(v * q) % q; return g < 0 ? g + q : g; };
+    const gesehen = new Set();
+    for (let i = 0; i < n; i++) {
+      let z = Math.floor((punkte[i * 3] - min[0]) * f) + seite * (Math.floor((punkte[i * 3 + 1] - min[1]) * f) + seite * Math.floor((punkte[i * 3 + 2] - min[2]) * f));
+      if (uv) z = (z * q + bild(uv[i * 2])) * q + bild(uv[i * 2 + 1]);
+      zelle[i] = z; gesehen.add(z);
+    }
+    return gesehen.size;
+  };
+  // Eine Oberflaeche belegt etwa r*r Zellen: von dort aus naehern, am Ende gilt die feinste Teilung, die passt.
+  let r = Math.max(1, Math.floor(Math.sqrt(ziel)));
+  let passt = 0;
+  for (let lauf = 0; lauf < 12; lauf++) {
+    const zahl = zaehle(r);
+    if (zahl <= ziel) { passt = Math.max(passt, r); if (zahl >= ziel * 0.9) break; }
+    const neu = Math.max(1, Math.floor(r * Math.sqrt(ziel / zahl) * (zahl <= ziel ? 1 : 0.97)));
+    if (neu === r || (zahl <= ziel && neu <= passt)) break;
+    r = neu;
+  }
+  if (!passt) { passt = 1; }
+  if (zaehle(passt) > ziel) return null;
+  const nummer = new Map();
+  const behalten = [];
+  const neuJeAlt = new Uint32Array(n);
+  for (let i = 0; i < n; i++) {
+    let k = nummer.get(zelle[i]);
+    if (k === undefined) { k = behalten.length; nummer.set(zelle[i], k); behalten.push(i); }
+    neuJeAlt[i] = k;
+  }
+  const aus = new Uint32Array(verweise.length);
+  let m = 0;
+  for (let i = 0; i + 2 < verweise.length; i += 3) {
+    const a = neuJeAlt[verweise[i]], b = neuJeAlt[verweise[i + 1]], c = neuJeAlt[verweise[i + 2]];
+    if (a === b || b === c || a === c) continue;
+    aus[m++] = a; aus[m++] = b; aus[m++] = c;
+  }
+  return m ? { behalten: Uint32Array.from(behalten), verweise: aus.slice(0, m) } : null;
+}
+
+/** Nimmt aus einem Feld mit `breite` Zahlen je Punkt nur die behaltenen Punkte. */
+function nimm(feld, breite, behalten) {
+  const aus = new feld.constructor(behalten.length * breite);
+  for (let k = 0; k < behalten.length; k++) for (let j = 0; j < breite; j++) aus[k * breite + j] = feld[behalten[k] * breite + j];
+  return aus;
+}
+
 export function leseVrm(bytes, grenzen, { knochenNamen = null } = {}) {
   try {
     return { modell: lese(bytes, grenzen, knochenNamen) };
@@ -71,6 +135,7 @@ export function leseVrm(bytes, grenzen, { knochenNamen = null } = {}) {
 
 function lese(bytes, grenzen, knochenNamen) {
   const ausgelassen = { teile: 0, punkte: 0, formen: 0 };
+  const ausgeduennt = { teile: 0, von: 0, auf: 0 };
   if (!(bytes instanceof Uint8Array) || bytes.length < 20) nein('Die Datei ist zu kurz für eine Figurdatei.');
   const { gltf, bin } = teile(bytes);
   const sichten = liste(gltf.bufferViews);
@@ -163,6 +228,15 @@ function lese(bytes, grenzen, knochenNamen) {
   // ── Netze ────────────────────────────────────────────────────────────────────────────────────────────────────
   let punkteGesamt = 0;
   let formpunkteGesamt = 0; // bewegte Punkte aller Formen aller Netzteile zusammen
+  // Passt die Figur nicht in das Budget dieses Rechners, bekommt jedes Netzteil seinen Anteil daran und wird darauf
+  // ausgeduennt (grenzen.ausduennen). Ohne Ausduennen faellt weg, was nicht mehr hineinpasst.
+  const duenn = istObjekt(grenzen.ausduennen) && grenzen.ausduennen.an === true ? grenzen.ausduennen : null;
+  let punkteDatei = 0;
+  for (const netz of liste(gltf.meshes)) for (const teil of liste(netz?.primitives)) {
+    const z = (teil?.mode ?? 4) === 4 && istObjekt(teil.attributes) ? zugriffe[teil.attributes.POSITION]?.count : 0;
+    if (ganz(z)) punkteDatei += z;
+  }
+  const anteil = duenn && punkteDatei > grenzen.punkteMax ? grenzen.punkteMax / punkteDatei : 1;
   const netze = liste(gltf.meshes).map((netz) => {
     const namen = liste(netz?.extras?.targetNames);
     const stuecke = [];
@@ -173,23 +247,38 @@ function lese(bytes, grenzen, knochenNamen) {
       if (!ganz(a.POSITION)) continue;
       // Was nicht mehr in das Budget dieses Rechners passt, wird weggelassen, nicht abgewiesen.
       const zahl = ganz(zugriffe[a.POSITION]?.count) ? zugriffe[a.POSITION].count : 0;
-      if (!(punkteGesamt + zahl <= grenzen.punkteMax)) { ausgelassen.teile += 1; ausgelassen.punkte += zahl; continue; }
-      const punkte = zugriff(a.POSITION, 'VEC3');
+      const weg = () => { ausgelassen.teile += 1; ausgelassen.punkte += zahl; };
+      const ziel = Math.floor(zahl * anteil);
+      if (anteil < 1 ? ziel < duenn.mindestPunkte : !(punkteGesamt + zahl <= grenzen.punkteMax)) { weg(); continue; }
+      let punkte = zugriff(a.POSITION, 'VEC3');
+      const alle = punkte.length / 3;
+      let verweise = ganz(teil.indices) ? zugriff(teil.indices, 'SCALAR', true) : Uint32Array.from({ length: alle }, (_, i) => i);
+      for (const v of verweise) if (v >= alle) nein('Ein Dreieck der Figur zeigt auf einen Punkt, den es nicht gibt.');
+      let gelenke = ganz(a.JOINTS_0) && ganz(a.WEIGHTS_0) ? Uint16Array.from(zugriff(a.JOINTS_0, 'VEC4', true)) : null;
+      let gewichte = gelenke ? zugriff(a.WEIGHTS_0, 'VEC4') : null;
+      let normalen = ganz(a.NORMAL) ? zugriff(a.NORMAL, 'VEC3') : null;
+      let uv = ganz(a.TEXCOORD_0) ? zugriff(a.TEXCOORD_0, 'VEC2') : null;
+      for (const feld of [normalen, gelenke, gewichte].filter(Boolean)) if (feld.length / (feld === normalen ? 3 : 4) !== alle) nein('Die Felder eines Netzes sind verschieden lang.');
+      if (uv && uv.length / 2 !== alle) nein('Die Felder eines Netzes sind verschieden lang.');
+      let behalten = null;
+      if (anteil < 1) {
+        const duenner = duenneAus(punkte, verweise, ziel, uv && uv.every(Number.isFinite) ? uv : null);
+        if (!duenner) { weg(); continue; }
+        ({ behalten, verweise } = duenner);
+        punkte = nimm(punkte, 3, behalten);
+        if (normalen) normalen = nimm(normalen, 3, behalten);
+        if (uv) uv = nimm(uv, 2, behalten);
+        if (gelenke) { gelenke = nimm(gelenke, 4, behalten); gewichte = nimm(gewichte, 4, behalten); }
+        ausgeduennt.teile += 1; ausgeduennt.von += alle; ausgeduennt.auf += behalten.length;
+      }
       const n = punkte.length / 3;
       punkteGesamt += n;
-      const verweise = ganz(teil.indices) ? zugriff(teil.indices, 'SCALAR', true) : Uint32Array.from({ length: n }, (_, i) => i);
-      for (const v of verweise) if (v >= n) nein('Ein Dreieck der Figur zeigt auf einen Punkt, den es nicht gibt.');
-      const gelenke = ganz(a.JOINTS_0) && ganz(a.WEIGHTS_0) ? Uint16Array.from(zugriff(a.JOINTS_0, 'VEC4', true)) : null;
-      const gewichte = gelenke ? zugriff(a.WEIGHTS_0, 'VEC4') : null;
-      const normalen = ganz(a.NORMAL) ? zugriff(a.NORMAL, 'VEC3') : null;
-      const uv = ganz(a.TEXCOORD_0) ? zugriff(a.TEXCOORD_0, 'VEC2') : null;
-      for (const feld of [normalen, gelenke, gewichte].filter(Boolean)) if (feld.length / (feld === normalen ? 3 : 4) !== n) nein('Die Felder eines Netzes sind verschieden lang.');
-      if (uv && uv.length / 2 !== n) nein('Die Felder eines Netzes sind verschieden lang.');
       // Formen: nur die Punkte, die sich bewegen (die meisten Formen fassen wenige Punkte an).
       const formen = liste(teil.targets).slice(0, grenzen.formenMax).map((ziel) => {
         if (!ganz(ziel?.POSITION)) return { stellen: new Uint32Array(0), delta: new Float32Array(0) };
-        const d = zugriff(ziel.POSITION, 'VEC3');
-        if (d.length !== punkte.length) nein('Eine Form passt nicht zu ihrem Netz.');
+        const roh = zugriff(ziel.POSITION, 'VEC3');
+        if (roh.length !== alle * 3) nein('Eine Form passt nicht zu ihrem Netz.');
+        const d = behalten ? nimm(roh, 3, behalten) : roh;
         const stellen = [];
         for (let i = 0; i < n; i++) if (d[i * 3] !== 0 || d[i * 3 + 1] !== 0 || d[i * 3 + 2] !== 0) stellen.push(i);
         // Je Netz sind Punkte und Formen begrenzt, ihr Produkt ueber alle Netzteile nicht: hier die Summe.
@@ -297,7 +386,8 @@ function lese(bytes, grenzen, knochenNamen) {
   if (!(kasten.max[1] - kasten.min[1] > 1e-6)) nein('Die Figur hat keine Höhe.');
 
   const hinweise = [];
+  if (ausgeduennt.teile) hinweise.push(`Für diesen Rechner hat der Zeichner die Figur ausgedünnt: ${ausgeduennt.auf} von ${ausgeduennt.von} Punkten.`);
   if (ausgelassen.teile) hinweise.push(`Für diesen Rechner hat der Zeichner ${ausgelassen.teile} Teile der Figur weggelassen (${ausgelassen.punkte} Punkte).`);
   if (ausgelassen.formen) hinweise.push(`Für diesen Rechner hat der Zeichner ${ausgelassen.formen} Formen der Figur weggelassen.`);
-  return { art, knoten, folge, netze, haeute, stoffe, bilder, knochen, ausdruecke, kasten, ruhe: welt, hinweise, ausgelassen };
+  return { art, knoten, folge, netze, haeute, stoffe, bilder, knochen, ausdruecke, kasten, ruhe: welt, hinweise, ausgelassen, ausgeduennt };
 }
