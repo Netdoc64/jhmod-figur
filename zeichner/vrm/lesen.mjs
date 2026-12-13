@@ -156,15 +156,20 @@ function lese(bytes, grenzen, knochenNamen) {
     const zahl = ZAHLART[z?.componentType];
     if (!istObjekt(z) || !breite || !zahl || !ganz(z.count) || z.type !== art) nein('Ein Zahlenfeld der Datei hat nicht die erwartete Form.');
     if (z.count > grenzen.punkteMax * 16) nein('Ein Zahlenfeld der Datei ist zu groß.');
-    const aus = ganzzahlig ? new Uint32Array(z.count * breite) : new Float32Array(z.count * breite);
-    // Ohne Datenstelle steht das Feld auf null (glTF); duenn besetzte Felder liest dieser Zeichner nicht.
     if (z.sparse !== undefined) nein('Die Datei nutzt dünn besetzte Zahlenfelder. Die liest dieser Zeichner nicht.');
-    if (z.bufferView === undefined) return aus;
+    // Speicher gibt es nur fuer Zahlen, die wirklich in der Datei liegen: ein Feld ohne Datenstelle (nach glTF lauter
+    // Nullen) oder mit einem Schritt, der kleiner ist als eine Zahl, koennte sonst aus wenigen Bytes viel Speicher machen.
+    if (z.bufferView === undefined) {
+      if (z.count) nein('Ein Zahlenfeld der Datei nennt Zahlen, die nicht in der Datei liegen.');
+      return ganzzahlig ? new Uint32Array(0) : new Float32Array(0);
+    }
     const s = sicht(z.bufferView);
     const [bytesJe, lies, max] = zahl;
     const schritt = s.schritt || bytesJe * breite;
+    if (schritt < bytesJe * breite) nein('Ein Zahlenfeld der Datei hat nicht die erwartete Form.');
     const ab = s.ab + (ganz(z.byteOffset) ? z.byteOffset : 0);
     if (z.count && ab + (z.count - 1) * schritt + bytesJe * breite > s.ab + s.laenge) nein('Ein Zahlenfeld reicht über seinen Bereich hinaus.');
+    const aus = ganzzahlig ? new Uint32Array(z.count * breite) : new Float32Array(z.count * breite);
     const normiert = z.normalized === true && max > 0 && !ganzzahlig;
     for (let k = 0; k < z.count; k++) {
       for (let j = 0; j < breite; j++) {

@@ -84,6 +84,10 @@ test('Leser: kaputte Verweise werden ein Satz, nie ein Wurf', () => {
     (g) => { g.nodes[0].children = [0]; },
     (g) => { g.nodes[1].children = [0]; },
     (g) => { g.accessors[0].sparse = { count: 1 }; },
+    // Zahlen, die nicht in der Datei liegen: kein Speicher dafuer.
+    (g) => { delete g.accessors[0].bufferView; },
+    (g) => { delete g.accessors[0].bufferView; g.accessors[0].count = 40000000; },
+    (g) => { g.bufferViews[g.accessors[0].bufferView].byteStride = 1; },
     (g) => { g.meshes[0].primitives[0].targets[0].POSITION = 2; },
   ];
   for (const [i, aendern] of faelle.entries()) {

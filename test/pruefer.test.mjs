@@ -187,6 +187,24 @@ test('VRM: mit Skript wird abgewiesen (Erweiterung fuer Abfolgen, Programmtext, 
   assert.deepEqual(codes(b), ['erweiterung'], 'was nicht auf der Liste steht, wird abgewiesen');
 });
 
+test('VRM: ein Zahlenfeld darf nur Zahlen nennen, die in der Datei liegen', () => {
+  const fall = (aendern) => pruefeVrm(figur({ aendern }), grenzen, { gesichtswerte: namen52 });
+  assert.ok(fall(() => {}).ok);
+  for (const aendern of [
+    (g) => { delete g.accessors[0].bufferView; },
+    (g) => { delete g.accessors[0].bufferView; g.accessors[0].count = 40000000; },
+    (g) => { g.accessors[0].count = 40000000; },
+    (g) => { g.accessors[0].byteOffset = 30; },
+  ]) {
+    const b = fall(aendern);
+    assert.equal(b.ok, false);
+    assert.ok(codes(b).includes('kaputt'), JSON.stringify(b.befunde));
+    assert.ok(b.befunde.some((x) => x.stelle === 'accessors[0]' && /Zahlenfeld/.test(x.text)));
+  }
+  // Ein leeres Feld ohne Datenstelle schadet nicht.
+  assert.ok(fall((g) => { g.accessors.push({ componentType: 5126, count: 0, type: 'VEC3' }); }).ok);
+});
+
 test('VRM: eine Riesentextur wird angenommen und genannt (PNG, JPEG, zu viele, zu viele Bildpunkte); falsche Art wird abgewiesen', () => {
   const max = grenzen.vrm.texturMax_px;
   const mitBild = (bild, art, g = grenzen) => pruefeVrm(figur({ aendern: (gl, bilder) => { bilder[0] = bild; gl.images[0].mimeType = art; } }), g, { gesichtswerte: namen52 });
@@ -208,6 +226,10 @@ test('VRM: eine Riesentextur wird angenommen und genannt (PNG, JPEG, zu viele, z
     assert.deepEqual(codes(b), ['groesse']);
     assert.match(b.befunde[0].text, /entpackt der Zeichner nicht/);
   }
+  // Alle Bilder zusammen: auch das weist ab.
+  const summe = { ...grenzen, vrm: { ...grenzen.vrm, bildFest: { ...fest, alleBilder_bildpunkte: 64 * 64 - 1 } } };
+  b = pruefeVrm(figur(), summe, { gesichtswerte: namen52 });
+  assert.deepEqual([b.ok, codes(b), b.befunde[0].stelle], [false, ['groesse'], 'images']);
   // Bildpunkte je Bild: Kanten unter der Grenze, die Flaeche darueber.
   const eng = { ...grenzen, vrm: { ...grenzen.vrm, bildFest: { kante_px: fest.kante_px, bildpunkte: 1000 } } };
   assert.deepEqual(codes(mitBild(png(40, 40), 'image/png', eng)), ['groesse']);
@@ -351,9 +373,10 @@ test('VRM: Datei und Beschreibung haben eine feste Grenze; Dreiecke, Knochen, Kn
   assert.deepEqual(codes(pruefeVrm(datei, mit({ jsonMax_bytes: 64 }))), ['groesse']);
   assert.deepEqual(grenzen.vrm.nurHinweis.filter((c) => !grenzen.vrm.anpassung[c]), [], 'jeder Code ohne Abweisung hat seinen Satz');
   const fall = (aendern) => angepasst(pruefe(figur({ aendern })));
-  assert.deepEqual(codes(pruefeVrm(figur({ aendern: (g) => { g.accessors[1].count = (grenzen.vrm.dreieckeMax + 1) * 3; } }), streng())), ['dreiecke']);
-  assert.deepEqual(fall((g) => { g.accessors[1].count = (grenzen.vrm.dreieckeMax + 1) * 3; }), ['dreiecke']);
-  assert.deepEqual(fall((g) => { delete g.meshes[0].primitives[0].indices; g.accessors[0].count = (grenzen.vrm.dreieckeMax + 1) * 3; }), ['dreiecke']);
+  // Die Figur hat ein Dreieck: die Schwelle wird dafuer gesenkt (ein Zahlenfeld darf nichts nennen, was nicht in der Datei liegt).
+  assert.deepEqual(codes(pruefeVrm(figur(), streng({ dreieckeMax: 0 }))), ['dreiecke']);
+  assert.deepEqual(angepasst(pruefeVrm(figur(), mit({ dreieckeMax: 0 }))), ['dreiecke']);
+  assert.deepEqual(angepasst(pruefeVrm(figur({ aendern: (g) => { delete g.meshes[0].primitives[0].indices; } }), mit({ dreieckeMax: 0 }))), ['dreiecke']);
   assert.deepEqual(fall((g) => { g.skins[0].joints = Array.from({ length: grenzen.vrm.knochenMax + 1 }, () => 0); }), ['knochen']);
   assert.deepEqual(fall((g) => { g.nodes = Array.from({ length: grenzen.vrm.knotenMax + 1 }, () => ({})); }), ['knoten']);
   assert.deepEqual(fall((g) => { g.meshes = Array.from({ length: grenzen.vrm.netzeMax + 1 }, () => ({ primitives: [] })); }), ['netze']);
