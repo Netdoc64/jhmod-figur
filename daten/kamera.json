@@ -1,0 +1,16 @@
+{
+  "format": "jhmod-figur-kamera",
+  "fassung": 1,
+  "hinweis": "Kamera der Figur. Eine Einstellung nennt die Bildmitte (mitte_y) und die halbe Bildhoehe (halb) in der Einheit des Koerpers (halbe Kopfhoehe = 1, Ursprung in der Kopfmitte). In Ruhe steht die ganze Figur im Bild. Beginnt ein Gespraech, faehrt die Kamera naeher; zurueck faehrt sie erst, wenn die Ruhe zurueck_nach_ms gedauert hat, damit sie zwischen zwei Saetzen nicht pendelt. fahrt_ms: nach dieser Zeit ist eine Fahrt bis auf ein Hundertstel angekommen. abstand: Entfernung des Auges je Einheit halber Bildhoehe (gleicher Bildwinkel in jeder Einstellung). Mit verringerter Bewegung gibt es keine Fahrt, die Einstellung wechselt in einem Bild. Geaendert wird hier, nie im Code.",
+  "einstellungen": {
+    "ganz": { "titel": "Ganze Figur", "mitte_y": -2.45, "halb": 4.1 },
+    "gespraech": { "titel": "Gespräch", "mitte_y": -0.95, "halb": 2.45 },
+    "nah": { "titel": "Nah", "mitte_y": 0, "halb": 1.445 }
+  },
+  "ruhe": "ganz",
+  "haltungen": { "zuhoeren": "gespraech", "denken": "gespraech", "sprechen": "gespraech" },
+  "folgenVorgabe": true,
+  "fahrt_ms": 1400,
+  "zurueck_nach_ms": 3500,
+  "abstand": 2.9066
+}

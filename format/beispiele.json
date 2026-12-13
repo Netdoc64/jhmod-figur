@@ -5,6 +5,9 @@
   "gueltig": [
     { "art": "stufe", "name": "voll" },
     { "art": "bewegung", "verringern": false },
+    { "art": "kamera", "folgen": true },
+    { "art": "kamera", "folgen": false, "einstellung": "nah" },
+    { "art": "strom", "akku": false },
     { "art": "haltung", "name": "denken" },
     { "art": "stimmung", "name": "freudig", "geste": "nicken" },
     { "art": "zug", "zug": "z-17", "generation": 4, "namen": ["jawOpen", "mouthPucker"], "bildrate": 60 },
@@ -30,6 +33,9 @@
     { "nachricht": { "art": "stimmung", "name": "Sehr Froh" }, "grund": "name passt nicht zum Muster" },
     { "nachricht": { "art": "stimmung", "name": "freudig", "geste": "<b>" }, "grund": "geste passt nicht zum Muster" },
     { "nachricht": { "art": "pause", "an": "ja" }, "grund": "an kein Ja/Nein" },
+    { "nachricht": { "art": "kamera", "einstellung": "nah" }, "grund": "folgen fehlt" },
+    { "nachricht": { "art": "kamera", "folgen": false, "einstellung": "Ganz Nah" }, "grund": "einstellung passt nicht zum Muster" },
+    { "nachricht": { "art": "strom", "akku": 1 }, "grund": "akku kein Ja/Nein" },
     { "nachricht": { "art": "halt" }, "grund": "generation fehlt" }
   ]
 }

@@ -26,6 +26,9 @@ export function schema() {
     geste: name,
     an: { type: 'boolean' },
     verringern: { type: 'boolean' },
+    folgen: { type: 'boolean', description: 'true: die Kamera folgt dem Gespraech. false: sie steht in der genannten Einstellung.' },
+    einstellung: { ...name, description: 'Einstellung aus daten/kamera.json, in der die Kamera steht, wenn sie nicht folgt. Unbekanntes wird die Ruhe.' },
+    akku: { type: 'boolean', description: 'true: der Rechner laeuft auf Akku.' },
   };
   const wozu = {
     zug: 'Beginn eines Zugs. Verwirft die Bilder des vorigen Zugs.',
@@ -37,7 +40,9 @@ export function schema() {
     haltung: 'ruhe, zuhoeren, denken oder sprechen.',
     pause: 'Der Zeichner steht (verdeckt, minimiert, gesperrt).',
     bewegung: 'Bewegung verringern: kein Wiegen, kein wandernder Blick.',
-    stufe: 'Bildqualitaet aus daten/zeichner-grenzen.json (stufen).',
+    stufe: 'Bildqualitaet aus daten/zeichner-grenzen.json (stufen): deckelt die Bildrate der Detailstufe.',
+    kamera: 'Kamera: dem Gespraech folgen oder in einer Einstellung stehen (daten/kamera.json).',
+    strom: 'Stromquelle: auf Akku geht der Zeichner eine Detailstufe herunter (daten/detailstufen.json).',
   };
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',

@@ -1,6 +1,7 @@
 # jhmod-figur
 
-Eine gezeichnete Figur, die mitspricht: Mund im Takt der Stimme, Stimmung, Blinzeln, kleine Kopfbewegungen.
+Eine gezeichnete Figur mit Kopf und Körper, die mitspricht: Mund im Takt der Stimme, Stimmung, Blinzeln, Gesten,
+Hände im Takt der Rede, eine Kamera, die dem Gespräch folgt.
 Gebaut als JHMOD-Modul mit dem [JHMOD-SDK](https://github.com/Netdoc64/jhmod-sdk) (`jhmod-modul` ab 5.2, ABI 5,
 Ansicht 8).
 
@@ -16,6 +17,9 @@ Die Figur ist ab Werk **aus**. Sie führt nichts aus: sie zeigt und spricht nur,
 | Steuerformat | [`format/STEUERUNG.md`](format/STEUERUNG.md), [Schema](format/figur-steuerung.schema.json), [Beispiele](format/beispiele.json) | Nachrichten vom Host an den Zeichner |
 | Gesichtswerte | [`format/gesichtswerte.json`](format/gesichtswerte.json) | die 52 Werte nach ihren ARKit-Namen |
 | Stimmungen | [`daten/stimmungen.json`](daten/stimmungen.json) | Stimmungen, Haltungen, Gesten |
+| Körper | [`daten/koerper.json`](daten/koerper.json) | Masse, Ruhe- und Sprechbewegungen, Haltungen, Gesten am Körper |
+| Kamera | [`daten/kamera.json`](daten/kamera.json) | Einstellungen und Fahrt |
+| Detailstufen | [`daten/detailstufen.json`](daten/detailstufen.json) | Schwellen in Bildpunkten, Bildraten, Last, Budget |
 | Grenzen | [`daten/zeichner-grenzen.json`](daten/zeichner-grenzen.json) | alle Schwellen und Zeiten des Zeichners |
 | Beispielfigur | [`figuren/funke/`](figuren/funke/figur.json) | „Funke“, eigens für dieses Repo gezeichnet |
 | Figurformat | [`format/FIGUR.md`](format/FIGUR.md), [Schema](format/figur.schema.json), [Beispiele](format/figur-beispiele.json) | angepasste Figur (Werte auf einer Grundfigur) und was von einer Figurdatei verlangt wird |

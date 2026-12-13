@@ -19,8 +19,10 @@ danach benutzbar. Ein unbekanntes Feld ist ein Fehler.
 | `stimmung` | `name`, optional `geste` | Stimmung, in der die Figur ruht; eine Geste läuft einmal |
 | `haltung` | `name` | `ruhe`, `zuhoeren`, `denken`, `sprechen` |
 | `pause` | `an` | der Zeichner steht (verdeckt, minimiert, gesperrt) |
-| `bewegung` | `verringern` | kein Wiegen, kein wandernder Blick |
-| `stufe` | `name` | Bildqualität aus [`zeichner-grenzen.json`](../daten/zeichner-grenzen.json) |
+| `bewegung` | `verringern` | kein Wiegen, kein wandernder Blick, keine Kamerafahrt, kaum Gesten |
+| `stufe` | `name` | Bildqualität aus [`zeichner-grenzen.json`](../daten/zeichner-grenzen.json): deckelt die Bildrate der Detailstufe |
+| `kamera` | `folgen`, optional `einstellung` | die Kamera folgt dem Gespräch, oder sie steht in einer Einstellung aus [`kamera.json`](../daten/kamera.json) |
+| `strom` | `akku` | auf Akku geht der Zeichner eine Detailstufe herunter |
 
 ## Zug und Generation
 
@@ -57,12 +59,44 @@ Namen kommen aus [`stimmungen.json`](../daten/stimmungen.json) und haben die For
 
 - Eine **Stimmung** legt Gesichtswerte und eine Kopfhaltung fest. Unbekanntes wird `neutral`.
 - Eine **Haltung** sagt, was die Figur gerade tut. Unbekanntes wird `ruhe`.
-- Eine **Geste** ist eine kurze Kopfbewegung. Unbekanntes fällt weg.
+- Eine **Geste** ist eine kurze Bewegung von Kopf und Körper im selben Takt. Unbekanntes fällt weg.
 - **Beim Sprechen gehört der Mund dem Lippenbild.** Werte, deren Name mit `jaw`, `mouth` oder `tongue` beginnt, kommen
   dann nur aus `werte`; Stimmung und Haltung wirken auf Augen, Brauen, Wangen und Kopf.
 
-Blinzeln, Blick und ein leichtes Wiegen laufen ohne Steuerung. Mit `bewegung` (`verringern: true`) bleiben nur
-Lidschlag und Mund.
+Blinzeln, Blick und ein leichtes Wiegen laufen ohne Steuerung. Mit `bewegung` (`verringern: true`) bleiben
+Lidschlag, Mund, ein flacher Atem und ein Rest jeder Geste.
+
+## Körper
+
+Die Figur hat Rumpf, Arme und Hände ([`koerper.json`](../daten/koerper.json)). Ohne Steuerung atmet sie, verlagert das
+Gewicht und schwebt. Jede Haltung hat eine Stellung der Hände; beim Sprechen gehen die Hände im Takt, stärker, wenn
+der Kiefer weit aufgeht. Alle Bewegungen sind für dieses Repo als Zahlen geschrieben.
+
+## Kamera
+
+In Ruhe steht die ganze Figur im Bild. Meldet der Host eine andere Haltung als `ruhe` oder läuft ein Lippenbild,
+fährt die Kamera näher; zurück fährt sie erst, wenn die Ruhe `zurueck_nach_ms` gedauert hat. Mit `kamera`
+(`folgen: false`) steht sie in der genannten Einstellung; Unbekanntes wird die Ruhe.
+
+## Detailstufen
+
+Der Zeichner wählt die Detailstufe selbst ([`detailstufen.json`](../daten/detailstufen.json)). Entscheidend ist die
+Höhe des Gesichts in **Bildpunkten der Zeichenfläche**, nicht der Zoom. Der Host gibt die Größe darum in echten
+Bildpunkten an (Größe im Fenster mal Skalierung des Bildschirms) und noch einmal, wenn das Fenster auf einen anderen
+Bildschirm wandert.
+
+| Stufe | Gesicht | Bilder je Sekunde |
+|---|---|---|
+| `nah` | alle 52 Werte, Zierde | 60 |
+| `mittel` | Mund, Augen, Brauen | 60 |
+| `ganz` | Mund auf und zu, Blinzeln, grobe Stimmung | 30 |
+
+- An einer Schwelle wird mit Abstand gewechselt und nie zweimal kurz hintereinander; was eine Stufe nicht zeigt,
+  blendet aus.
+- Der Zeichner misst die eigene Bildzeit. Liegt sie zu lange zu hoch, geht er eine Stufe herunter, später wieder
+  hinauf. Auf Akku (`strom`) geht er eine Stufe herunter.
+- Die Zeichenfläche hat einen eigenen Deckel für ihren Speicher; ist sie größer, wird sie gleichmäßig verkleinert.
+- `pause` hält auch die Kamera und den Körper an.
 
 ## Was der Zeichner zurückmeldet
 
@@ -71,7 +105,7 @@ Lidschlag und Mund.
 | `art` | Felder | Bedeutung |
 |---|---|---|
 | `stand` | `zustand` (`laedt`, `bereit`, `ersatz`, `fehler`), optional `grund` | wie gezeichnet wird |
-| `messung` | `zeichner`, `bilder`, `mittel_ms`, `max_ms`, `sprechend` | einmal je Sekunde: Bilder und Rechenzeit je Bild |
+| `messung` | `zeichner`, `bilder`, `mittel_ms`, `max_ms`, `grafik_ms`, `sprechend`, `detail`, `gesicht_px`, `abzug`, `einstellung`, `flaeche`, `flaeche_bytes` | einmal je Sekunde: Bilder, Rechenzeit je Bild, Zeit der Grafikeinheit je Bild (oder `null`), Detailstufe, Höhe des Gesichts in Bildpunkten, Abzug wegen Last oder Akku, Einstellung der Kamera, Größe und Speicher der Zeichenfläche |
 
 `ersatz` heißt: Es läuft das Bild in 2D, weil WebGPU hier nicht geht oder die Grafikeinheit verloren ging. Stimme und
 Antworten hängen nie am Zeichner.

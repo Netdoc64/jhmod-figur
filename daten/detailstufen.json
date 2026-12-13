@@ -1,0 +1,17 @@
+{
+  "format": "jhmod-figur-detailstufen",
+  "fassung": 1,
+  "hinweis": "Detailstufen der Figur. Entscheidend ist die Hoehe des Gesichts in echten Bildpunkten (Flaeche mal Skalierung des Bildschirms), nicht der Zoom. reihenfolge nennt die Stufen von grob nach fein; ab_px ist die Schwelle, ab der eine Stufe gilt. Gewechselt wird mit Abstand: nach oben erst ueber ab_px mal (1 + abstand), nach unten erst unter ab_px mal (1 - abstand), und fruehestens mindestdauer_ms nach dem letzten Wechsel. werte: Vorsilben der Gesichtswerte, die die Stufe zeigt ('*' = alle); der Rest blendet ueber ueberblenden_ms aus, damit nichts springt. schritte: hoechste Zahl der Tastschritte je Bildpunkt. fein: Zierde an Augen und Kleid (0 bis 1). last: der Zeichner misst die eigene Bildzeit; liegt sie laenger als runter_nach_ms ueber hoch_anteil der Zeit eines Bildes, geht es eine Stufe herunter (hoechstens abzugMax), liegt sie rauf_nach_ms unter tief_anteil, wieder hinauf. akku: laeuft der Rechner auf Akku, geht es um abzug Stufen herunter. budget: eigener Deckel der Figur fuer den Speicher ihrer Zeichenflaeche; ist die Flaeche groesser, wird sie gleichmaessig verkleinert. Geaendert wird hier, nie im Code.",
+  "reihenfolge": ["ganz", "mittel", "nah"],
+  "stufen": {
+    "nah": { "titel": "Nah", "ab_px": 320, "bildrate": 60, "schritte": 56, "fein": 1, "werte": ["*"] },
+    "mittel": { "titel": "Mittel", "ab_px": 160, "bildrate": 60, "schritte": 48, "fein": 0.5, "werte": ["jaw", "mouth", "tongue", "eye", "brow"] },
+    "ganz": { "titel": "Ganze Figur", "ab_px": 0, "bildrate": 30, "schritte": 40, "fein": 0, "werte": ["jawOpen", "mouthClose", "mouthSmile", "mouthFrown", "eyeBlink", "browInnerUp", "browDown"] }
+  },
+  "abstand": 0.12,
+  "mindestdauer_ms": 600,
+  "ueberblenden_ms": 250,
+  "last": { "hoch_anteil": 0.8, "tief_anteil": 0.4, "runter_nach_ms": 2000, "rauf_nach_ms": 15000, "abzugMax": 2 },
+  "akku": { "abzug": 1 },
+  "budget": { "flaeche_MiB": 96, "puffer": 3, "bytesJeBildpunkt": 4 }
+}

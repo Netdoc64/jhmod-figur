@@ -7,9 +7,9 @@ Diese Datei ist für dich, den Coding-Agenten. Der Mensch muss weder Rust noch W
 | Ordner | Was | Sprache |
 |---|---|---|
 | `src/`, `jhmod.json`, `ki.md` | das Modul: Stand, Schalter, das Element `figur` in der Ansicht | Rust, `wasm32-unknown-unknown` |
-| `zeichner/` | der Zeichner: Ablauf (`pose.mjs`), Gesichtsform (`gesicht.mjs`), WebGPU (`raum.mjs`), Ersatzbild in 2D (`flach.mjs`), Einstieg (`zeichner.mjs`), Testseite | JavaScript-Module ohne Pakete |
+| `zeichner/` | der Zeichner: Ablauf (`pose.mjs`), Körper (`koerper.mjs`), Kamera (`kamera.mjs`), Detailstufen (`detail.mjs`), Gesichtsform (`gesicht.mjs`), WebGPU (`raum.mjs`), Ersatzbild in 2D (`flach.mjs`), Einstieg (`zeichner.mjs`), Testseite | JavaScript-Module ohne Pakete |
 | `format/` | Steuerformat (Schema, Beispiele, Beschreibung) und die Namen der 52 Gesichtswerte | JSON, Markdown |
-| `daten/` | Stimmungen, Haltungen, Gesten; Grenzen des Zeichners; Sperrliste | JSON |
+| `daten/` | Stimmungen, Haltungen, Gesten; Körper mit Bewegungen; Kamera; Detailstufen; Grenzen des Zeichners; Sperrliste | JSON |
 | `figuren/` | mitgelieferte Beispielfigur | JSON |
 | `pruefer/` | Prüfer für angepasste Figuren (`werte.mjs`) und Figurdateien im Format VRM (`vrm.mjs`), Befehlszeile (`figur-pruefen.mjs`) | JavaScript-Module ohne Pakete |
 | `test/` | Tests für Zeichner, Daten und „offenes Repo“ | `node --test` |
@@ -23,7 +23,15 @@ Den Vertrag zwischen Modul und Host legt das SDK fest: [jhmod-sdk](https://githu
   Mundbild und Ton laufen nie durch das Modul.
 - **Der Zeichner lädt nichts nach und öffnet keine Verbindung.** Figur, Stimmungen und Grenzen bekommt er als Werte.
   Kein `fetch`, kein `import()` zur Laufzeit, keine Pakete. Nur die Testseite lädt die Datendateien.
-- **Grenzen und Listen sind Daten.** Schwellen, Zeiten, Stimmungen, Gesten, Stufen stehen in `daten/`, nie im Code.
+- **Grenzen und Listen sind Daten.** Schwellen, Zeiten, Stimmungen, Gesten, Stufen, Masse des Körpers, Bewegungen und
+  Einstellungen der Kamera stehen in `daten/`, nie im Code.
+- **Beide Zeichner zeigen dieselbe Figur.** WebGPU und Ersatzbild nehmen dieselbe Gesichtsform (`gesicht.mjs`) und
+  dieselben Gelenkpunkte (`koerper.mjs`). Wer die Figur ändert, ändert beide.
+- **Eine Geste hat Kopf und Körper.** Der Kopf steht in `daten/stimmungen.json`, der Körper unter demselben Namen in
+  `daten/koerper.json`; ein Test hält beide Listen gleich.
+- **Bewegungen sind selbst geschrieben.** Keine Aufnahmen, keine fremden Bewegungsdaten ohne klare offene Lizenz.
+- **Nichts flackert.** Detailstufen wechseln mit Abstand an der Schwelle (`test/detail.test.mjs`), die Kamera fährt
+  ohne Ruck (`test/kamera.test.mjs`).
 - **Jede Nachricht eines Zugs trägt `zug` und `generation`.** Ein Halt verwirft alles bis zu seiner Generation. Wer
   daran etwas ändert, ändert zuerst die Tests in `test/pose.test.mjs`.
 - **Der Mund gehört beim Sprechen dem Lippenbild.** Eine Stimmung schreibt dann keine Mundwerte.
@@ -60,7 +68,8 @@ node werkzeuge/figur-schema-erzeugen.mjs
 ```
 
 Ansehen: `node zeichner/testseite/dienen.mjs`, dann die genannte Adresse im Browser öffnen. Prüfe dort beide Zeichner
-(Schalter „Ersatzbild erzwingen“), Sprechen und Still, jede Stimmung, und die Bedienung nur mit der Tastatur.
+(Schalter „Ersatzbild erzwingen“), Sprechen und Still, jede Stimmung, jede Haltung und Geste am ganzen Körper, die
+Kamera (folgt, steht) und die Bedienung nur mit der Tastatur. Unter dem Bild steht, welche Detailstufe gilt.
 
 ## Was du dem Menschen am Ende sagst
 

@@ -1,5 +1,5 @@
 // Ablauf des Zeichners ohne Grafik: nimmt Nachrichten des Steuerformats (format/STEUERUNG.md) und rechnet je Bild
-// eine Pose: 52 Gesichtswerte, Kopfdrehung und Blick. Keine Uhr, kein Zufall und kein DOM von aussen: Zeit und
+// eine Pose: 52 Gesichtswerte, Kopfdrehung, Blick, die Haltung des Koerpers (koerper.mjs) und die Kamera (kamera.mjs). Keine Uhr, kein Zufall und kein DOM von aussen: Zeit und
 // Zufall kommen als Argumente, damit jeder Fall im Test nachstellbar ist.
 //
 // Regeln:
@@ -8,6 +8,10 @@
 // - Der Mund gehoert beim Sprechen dem Lippenbild. Stimmung und Haltung wirken dann nur auf den Rest.
 // - Eine unbekannte Stimmung wird neutral, eine unbekannte Geste faellt weg.
 // - Ohne neue Uhr laeuft das Lippenbild nur kurz weiter und schliesst dann den Mund.
+// - Eine Geste bewegt Kopf und Koerper im selben Takt.
+
+import { erzeugeKoerper } from './koerper.mjs';
+import { erzeugeKamera } from './kamera.mjs';
 
 /** Die 52 Gesichtswerte in der Reihenfolge des Zeichners (gleich format/gesichtswerte.json; ein Test haelt beide gleich). */
 export const GESICHTSWERTE = Object.freeze([
@@ -42,6 +46,8 @@ export const NACHRICHTEN = Object.freeze({
   pause: { pflicht: ['an'], erlaubt: [] },
   bewegung: { pflicht: ['verringern'], erlaubt: [] },
   stufe: { pflicht: ['name'], erlaubt: [] },
+  kamera: { pflicht: ['folgen'], erlaubt: ['einstellung'] },
+  strom: { pflicht: ['akku'], erlaubt: [] },
 });
 
 const ganz = (x, von, bis) => Number.isInteger(x) && x >= von && x <= bis;
@@ -88,6 +94,12 @@ export function pruefeNachricht(m, grenzen) {
       return typeof m.an === 'boolean' ? null : 'pause: an ungueltig';
     case 'bewegung':
       return typeof m.verringern === 'boolean' ? null : 'bewegung: verringern ungueltig';
+    case 'kamera':
+      if (typeof m.folgen !== 'boolean') return 'kamera: folgen ungueltig';
+      if ('einstellung' in m && (typeof m.einstellung !== 'string' || !NAME.test(m.einstellung))) return 'kamera: einstellung ungueltig';
+      return null;
+    case 'strom':
+      return typeof m.akku === 'boolean' ? null : 'strom: akku ungueltig';
     default:
       return null;
   }
@@ -120,9 +132,13 @@ function kurve(punkte, anteil) {
 /**
  * Erzeugt den Ablauf einer Figur.
  * `stimmungen`: daten/stimmungen.json, `grenzen`: daten/zeichner-grenzen.json, `mundVorsilben`: aus
- * format/gesichtswerte.json, `zufall`: Funktion wie Math.random.
+ * format/gesichtswerte.json, `zufall`: Funktion wie Math.random. `koerper` (daten/koerper.json) und `kamera`
+ * (daten/kamera.json) sind fuer die ganze Figur noetig; ohne sie rechnet der Ablauf nur den Kopf.
  */
-export function erzeugePose({ stimmungen, grenzen, mundVorsilben = ['jaw', 'mouth', 'tongue'], zufall = Math.random }) {
+export function erzeugePose({ stimmungen, grenzen, koerper = null, kamera = null, mundVorsilben = ['jaw', 'mouth', 'tongue'], zufall = Math.random }) {
+  const leib = koerper ? erzeugeKoerper(koerper) : null;
+  const sicht = kamera ? erzeugeKamera(kamera) : null;
+  const kieferStelle = STELLE.get('jawOpen');
   const istMund = GESICHTSWERTE.map((n) => mundVorsilben.some((v) => n.startsWith(v)));
   const neutral = stimmungen.neutral;
   const tafel = (quelle) => new Map(Object.entries(quelle ?? {}).map(([n, e]) => [n, ausdruck(e)]));
@@ -137,10 +153,11 @@ export function erzeugePose({ stimmungen, grenzen, mundVorsilben = ['jaw', 'mout
     zug: null, // { id, generation, rate, spalten, bilder: Float32Array[], uhr: { t_ms, bei, laeuft } | null, zuende }
     stimmung: neutral,
     haltung: stimmungen.ruhehaltung,
-    geste: null, // { punkte, dauer, ab }
+    geste: null, // { name, punkte, dauer, ab }
     pause: false,
     verringern: false,
     stufe: grenzen.stufeVorgabe,
+    akku: false,
     // Geglaettetes
     ausdruck: new Float32Array(ANZAHL),
     kopf: [0, 0, 0],
@@ -154,7 +171,7 @@ export function erzeugePose({ stimmungen, grenzen, mundVorsilben = ['jaw', 'mout
     verworfen: 0,
   };
 
-  const pose = { werte: new Float32Array(ANZAHL), kopf: { nick: 0, dreh: 0, neig: 0 }, blick: { x: 0, y: 0 }, sprechend: false, pausiert: false, stimmung: neutral, haltung: z.haltung, stufe: z.stufe };
+  const pose = { werte: new Float32Array(ANZAHL), kopf: { nick: 0, dreh: 0, neig: 0 }, blick: { x: 0, y: 0 }, sprechend: false, pausiert: false, stimmung: neutral, haltung: z.haltung, stufe: z.stufe, koerper: null, kamera: null };
 
   function gilt(m) {
     return m.generation > z.grenze && z.zug !== null && z.zug.id === m.zug && z.zug.generation === m.generation;
@@ -218,7 +235,7 @@ export function erzeugePose({ stimmungen, grenzen, mundVorsilben = ['jaw', 'mout
         z.stimmung = stimmungTafel.has(m.name) ? m.name : neutral;
         if (m.geste !== undefined) {
           const g = stimmungen.gesten?.[m.geste];
-          z.geste = g ? { punkte: g.kopf, dauer: g.dauer_ms, ab: jetzt } : null;
+          z.geste = g ? { name: m.geste, punkte: g.kopf, dauer: g.dauer_ms, ab: jetzt } : null;
         }
         return { ok: true };
       case 'haltung':
@@ -233,6 +250,12 @@ export function erzeugePose({ stimmungen, grenzen, mundVorsilben = ['jaw', 'mout
         return { ok: true };
       case 'stufe':
         z.stufe = Object.hasOwn(grenzen.stufen, m.name) ? m.name : grenzen.stufeVorgabe;
+        return { ok: true };
+      case 'kamera':
+        sicht?.setze(m);
+        return { ok: true };
+      case 'strom':
+        z.akku = m.akku;
         return { ok: true };
       default:
         return { ok: false, grund: 'unbekannte art' };
@@ -315,10 +338,16 @@ export function erzeugePose({ stimmungen, grenzen, mundVorsilben = ['jaw', 'mout
 
     // Kopf: Stimmung und Haltung geglaettet, Geste und Wiegen obendrauf.
     let geste = [0, 0, 0];
+    let lauf = null; // die laufende Geste fuer den Koerper
     if (z.geste) {
       const a = (jetzt - z.geste.ab) / z.geste.dauer;
       if (a >= 1) z.geste = null;
-      else geste = kurve(z.geste.punkte, Math.max(0, a));
+      else {
+        // Mit verringerter Bewegung bleibt von einer Geste nur ein Rest.
+        const rest = z.verringern ? koerper?.verringert?.geste ?? 1 : 1;
+        geste = kurve(z.geste.punkte, Math.max(0, a)).map((x) => x * rest);
+        lauf = { name: z.geste.name, anteil: Math.max(0, a) };
+      }
     }
     const wiegen = z.verringern ? 0 : grenzen.wiegen.grad;
     const phase = (jetzt / grenzen.wiegen.periode_ms) * 2 * Math.PI;
@@ -340,6 +369,8 @@ export function erzeugePose({ stimmungen, grenzen, mundVorsilben = ['jaw', 'mout
     pose.blick.x = begrenzt(z.blick[0] + seite, -1, 1);
     pose.blick.y = begrenzt(z.blick[1] + hoch, -1, 1);
     pose.sprechend = lip !== null;
+    if (leib) pose.koerper = leib.bild(jetzt, dt, { haltung: z.haltung, verringern: z.verringern, sprechen: z.mund, kiefer: w[kieferStelle], geste: lauf });
+    if (sicht) pose.kamera = sicht.bild(jetzt, dt, { haltung: z.haltung, sprechend: lip !== null, verringern: z.verringern });
     return pose;
   }
 
@@ -359,6 +390,8 @@ export function erzeugePose({ stimmungen, grenzen, mundVorsilben = ['jaw', 'mout
       verringern: z.verringern,
       stufe: z.stufe,
       bildrate: grenzen.stufen[z.stufe].bildrate,
+      akku: z.akku,
+      kamera: sicht ? sicht.stand() : null,
       verworfen: z.verworfen,
     };
   }

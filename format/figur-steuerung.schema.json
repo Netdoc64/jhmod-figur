@@ -265,7 +265,7 @@
     },
     {
       "title": "stufe",
-      "description": "Bildqualitaet aus daten/zeichner-grenzen.json (stufen).",
+      "description": "Bildqualitaet aus daten/zeichner-grenzen.json (stufen): deckelt die Bildrate der Detailstufe.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -279,6 +279,49 @@
         "name": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]{0,31}$"
+        }
+      }
+    },
+    {
+      "title": "kamera",
+      "description": "Kamera: dem Gespraech folgen oder in einer Einstellung stehen (daten/kamera.json).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "folgen"
+      ],
+      "properties": {
+        "art": {
+          "const": "kamera"
+        },
+        "folgen": {
+          "type": "boolean",
+          "description": "true: die Kamera folgt dem Gespraech. false: sie steht in der genannten Einstellung."
+        },
+        "einstellung": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "description": "Einstellung aus daten/kamera.json, in der die Kamera steht, wenn sie nicht folgt. Unbekanntes wird die Ruhe."
+        }
+      }
+    },
+    {
+      "title": "strom",
+      "description": "Stromquelle: auf Akku geht der Zeichner eine Detailstufe herunter (daten/detailstufen.json).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "akku"
+      ],
+      "properties": {
+        "art": {
+          "const": "strom"
+        },
+        "akku": {
+          "type": "boolean",
+          "description": "true: der Rechner laeuft auf Akku."
         }
       }
     }
