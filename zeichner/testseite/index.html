@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figur: Testseite des Zeichners</title>
+<link rel="stylesheet" href="seite.css">
+</head>
+<body>
+<main>
+  <h1>Figur: Testseite des Zeichners</h1>
+  <p class="leise">Die Seite steuert den Zeichner mit denselben Nachrichten wie ein Host. Sie hat keine Stimme: der Probesatz
+  bewegt nur den Mund, nach einer groben Schätzung je Buchstabe.</p>
+
+  <div class="reihe">
+    <section class="buehne" aria-label="Figur">
+      <div id="rahmen" class="rahmen" role="img" aria-label="Gezeichnete Figur"></div>
+      <p id="stand" class="stand" role="status" aria-live="polite">lädt …</p>
+      <p id="untertitel" class="untertitel" aria-live="polite"></p>
+    </section>
+
+    <section class="bedienung" aria-label="Bedienung">
+      <fieldset>
+        <legend>Sprechen</legend>
+        <label for="satz">Probesatz</label>
+        <textarea id="satz" rows="3">Guten Morgen! Über sieben Brücken musst du gehen, um ans Ziel zu kommen.</textarea>
+        <div class="knoepfe">
+          <button id="sprich" type="button">Sprechen</button>
+          <button id="still" type="button" title="Hält sofort an. Taste: Esc">Still</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Stimmung</legend>
+        <div id="stimmungen" class="knoepfe"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Geste</legend>
+        <div id="gesten" class="knoepfe"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Haltung</legend>
+        <div id="haltungen" class="knoepfe"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Betrieb</legend>
+        <label><input id="pause" type="checkbox"> Pause (Zeichner steht)</label>
+        <label><input id="ruhig" type="checkbox"> Bewegung verringern</label>
+        <label for="stufe">Bildqualität</label>
+        <select id="stufe"></select>
+        <label><input id="flach" type="checkbox"> Ersatzbild erzwingen (lädt den Zeichner neu)</label>
+      </fieldset>
+    </section>
+  </div>
+</main>
+<script type="module" src="seite.mjs"></script>
+</body>
+</html>

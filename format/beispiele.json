@@ -1,0 +1,35 @@
+{
+  "format": "jhmod-figur-steuerung-beispiele",
+  "fassung": 1,
+  "hinweis": "Ein Zug von Anfang bis Ende, dazu Nachrichten, die der Zeichner ablehnen muss. Der Test spielt beide Listen ab.",
+  "gueltig": [
+    { "art": "stufe", "name": "voll" },
+    { "art": "bewegung", "verringern": false },
+    { "art": "haltung", "name": "denken" },
+    { "art": "stimmung", "name": "freudig", "geste": "nicken" },
+    { "art": "zug", "zug": "z-17", "generation": 4, "namen": ["jawOpen", "mouthPucker"], "bildrate": 60 },
+    { "art": "werte", "zug": "z-17", "generation": 4, "ab_ms": 0, "bilder": [[0, 0], [0.3, 0.1], [0.6, 0.2], [0.4, 0.5]] },
+    { "art": "haltung", "name": "sprechen" },
+    { "art": "uhr", "zug": "z-17", "generation": 4, "t_ms": 0 },
+    { "art": "uhr", "zug": "z-17", "generation": 4, "t_ms": 33.3, "laeuft": true },
+    { "art": "ende", "zug": "z-17", "generation": 4 },
+    { "art": "halt", "generation": 4 },
+    { "art": "pause", "an": true },
+    { "art": "pause", "an": false }
+  ],
+  "ungueltig": [
+    { "nachricht": { "art": "tanzen" }, "grund": "unbekannte art" },
+    { "nachricht": { "art": "zug", "zug": "z", "generation": 1, "ton": "laut" }, "grund": "unbekanntes Feld" },
+    { "nachricht": { "art": "zug", "zug": "", "generation": 1 }, "grund": "zug leer" },
+    { "nachricht": { "art": "zug", "zug": "z", "generation": -1 }, "grund": "generation negativ" },
+    { "nachricht": { "art": "zug", "zug": "z", "generation": 1.5 }, "grund": "generation keine ganze Zahl" },
+    { "nachricht": { "art": "zug", "zug": "z", "generation": 1, "namen": ["jawOpen", "jawOpen"] }, "grund": "namen doppelt" },
+    { "nachricht": { "art": "werte", "zug": "z", "generation": 1, "ab_ms": 0, "bilder": [] }, "grund": "keine bilder" },
+    { "nachricht": { "art": "werte", "zug": "z", "generation": 1, "bilder": [[0]] }, "grund": "ab_ms fehlt" },
+    { "nachricht": { "art": "uhr", "zug": "z", "generation": 1, "t_ms": -5 }, "grund": "t_ms negativ" },
+    { "nachricht": { "art": "stimmung", "name": "Sehr Froh" }, "grund": "name passt nicht zum Muster" },
+    { "nachricht": { "art": "stimmung", "name": "freudig", "geste": "<b>" }, "grund": "geste passt nicht zum Muster" },
+    { "nachricht": { "art": "pause", "an": "ja" }, "grund": "an kein Ja/Nein" },
+    { "nachricht": { "art": "halt" }, "grund": "generation fehlt" }
+  ]
+}

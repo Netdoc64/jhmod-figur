@@ -1,0 +1,32 @@
+{
+  "format": "jhmod-figur-zeichner-grenzen",
+  "fassung": 1,
+  "hinweis": "Alle Schwellen und Zeiten des Zeichners. Geaendert wird hier, nie im Code.",
+  "steuerung": {
+    "zugIdMax": 64,
+    "generationMax": 2147483647,
+    "namenMax": 64,
+    "bildrateMin": 10,
+    "bildrateMax": 120,
+    "bildrateVorgabe": 60,
+    "bilderJeNachrichtMax": 600,
+    "bilderJeZugMax": 21600,
+    "zeitMax_ms": 360000
+  },
+  "uhr": {
+    "ausfall_ms": 400,
+    "hinweis": "Ohne neue Uhr laeuft das Lippenbild hoechstens so lange weiter; danach steht es und der Mund schliesst."
+  },
+  "mund": { "nachlauf_ms": 120 },
+  "uebergang_ms": 350,
+  "blinzeln": { "min_ms": 2200, "max_ms": 6200, "dauer_ms": 140, "verringert_min_ms": 4000, "verringert_max_ms": 9000 },
+  "blick": { "min_ms": 900, "max_ms": 3200, "weite": 0.12, "folgen_ms": 90 },
+  "wiegen": { "grad": 1.4, "periode_ms": 5300 },
+  "kopfMax_grad": 25,
+  "stufen": {
+    "voll": { "titel": "Volle Bildrate", "bildrate": 60 },
+    "sparsam": { "titel": "Sparsam", "bildrate": 30 },
+    "ersatz": { "titel": "Ersatzbild", "bildrate": 20 }
+  },
+  "stufeVorgabe": "voll"
+}

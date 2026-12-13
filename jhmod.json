@@ -1,0 +1,17 @@
+{
+  "format": "jhmod-paket",
+  "version": 1,
+  "id": "figur",
+  "fassung": "0.1.0",
+  "abi": 5,
+  "titel": "Figur",
+  "beschreibung": "Eine gezeichnete Figur, die Antworten am PC mitspricht: Mund im Takt der Stimme, Stimmung, Blinzeln. Ab Werk aus.",
+  "werkzeuge": ["figur_stand", "figur_einstellen", "figur_still"],
+  "origins": [],
+  "job": { "klasse": "kurz" },
+  "ki": {
+    "wann": "Nachsehen, ob die Figur an ist und warum sie gerade nicht zu sehen oder zu hören ist.",
+    "anleitung": "ki.md",
+    "werkzeuge": ["figur_stand"]
+  }
+}

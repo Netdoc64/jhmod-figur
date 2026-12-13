@@ -1,0 +1,58 @@
+# Bauplan für Coding-Agenten: Modul `figur`
+
+Diese Datei ist für dich, den Coding-Agenten. Der Mensch muss weder Rust noch WebGPU kennen.
+
+## Was hier liegt
+
+| Ordner | Was | Sprache |
+|---|---|---|
+| `src/`, `jhmod.json`, `ki.md` | das Modul: Stand, Schalter, das Element `figur` in der Ansicht | Rust, `wasm32-unknown-unknown` |
+| `zeichner/` | der Zeichner: Ablauf (`pose.mjs`), Gesichtsform (`gesicht.mjs`), WebGPU (`raum.mjs`), Ersatzbild in 2D (`flach.mjs`), Einstieg (`zeichner.mjs`), Testseite | JavaScript-Module ohne Pakete |
+| `format/` | Steuerformat (Schema, Beispiele, Beschreibung) und die Namen der 52 Gesichtswerte | JSON, Markdown |
+| `daten/` | Stimmungen, Haltungen, Gesten; Grenzen des Zeichners; Sperrliste | JSON |
+| `figuren/` | mitgelieferte Beispielfigur | JSON |
+| `test/` | Tests für Zeichner, Daten und „offenes Repo“ | `node --test` |
+
+Den Vertrag zwischen Modul und Host legt das SDK fest: [jhmod-sdk](https://github.com/Netdoc64/jhmod-sdk),
+`jhmod-modul/vertrag.json` und `docs/ANSICHT.md` (Abschnitt „Fassung 8: Figur“). Steht hier etwas anderes, gilt das SDK.
+
+## Regeln
+
+- **Das Modul zeichnet und spricht nicht.** Es nennt die Figur in der Ansicht und ruft drei Werkzeuge des Hosts.
+  Mundbild und Ton laufen nie durch das Modul.
+- **Der Zeichner lädt nichts nach und öffnet keine Verbindung.** Figur, Stimmungen und Grenzen bekommt er als Werte.
+  Kein `fetch`, kein `import()` zur Laufzeit, keine Pakete. Nur die Testseite lädt die Datendateien.
+- **Grenzen und Listen sind Daten.** Schwellen, Zeiten, Stimmungen, Gesten, Stufen stehen in `daten/`, nie im Code.
+- **Jede Nachricht eines Zugs trägt `zug` und `generation`.** Ein Halt verwirft alles bis zu seiner Generation. Wer
+  daran etwas ändert, ändert zuerst die Tests in `test/pose.test.mjs`.
+- **Der Mund gehört beim Sprechen dem Lippenbild.** Eine Stimmung schreibt dann keine Mundwerte.
+- **Unbekanntes wird neutral.** Eine unbekannte Stimmung, Haltung oder Stufe fällt auf die Vorgabe, eine unbekannte
+  Geste fällt weg. Abgelehnt wird nur, was nicht zur Form passt.
+- **Öffentliches Repo.** Hier steht kein Name eines bestimmten Hosts oder Rechners, kein Pfad, kein Geheimnis und
+  keine Adresse außer der des SDK und dieses Repos. Keine Modelle, keine Programme. `test/offen.test.mjs` prüft das.
+- **Keine Figur, die einen echten Menschen, eine fremde Marke oder eine Figur aus Spiel oder Film nachbildet.** Die
+  mitgelieferte Figur ist erkennbar gezeichnet.
+
+## Prüfen
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+cargo build --release --target wasm32-unknown-unknown
+node --test test/*.test.mjs
+```
+
+Nach einer Änderung an `zeichner/pose.mjs` (Tabelle der Nachrichten) oder an den Grenzen der Steuerung:
+
+```sh
+node werkzeuge/schema-erzeugen.mjs
+```
+
+Ansehen: `node zeichner/testseite/dienen.mjs`, dann die genannte Adresse im Browser öffnen. Prüfe dort beide Zeichner
+(Schalter „Ersatzbild erzwingen“), Sprechen und Still, jede Stimmung, und die Bedienung nur mit der Tastatur.
+
+## Was du dem Menschen am Ende sagst
+
+Was sich geändert hat, was du geprüft hast (mit Ergebnis) und was nicht. Wenn die Figur anders aussieht oder sich
+anders bewegt: sag ihm, dass er es sich auf der Testseite ansehen soll.

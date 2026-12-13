@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "figur-steuerung.schema.json",
+  "title": "Steuerformat der Figur, Fassung 1",
+  "description": "Nachrichten vom Host an den Zeichner. Erzeugt von werkzeuge/schema-erzeugen.mjs; nicht von Hand aendern.",
+  "oneOf": [
+    {
+      "title": "zug",
+      "description": "Beginn eines Zugs. Verwirft die Bilder des vorigen Zugs.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "zug",
+        "generation"
+      ],
+      "properties": {
+        "art": {
+          "const": "zug"
+        },
+        "zug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Kennung des Zugs; gleich fuer alle Nachrichten dieses Zugs."
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Waechst mit jedem Zug. Ein Halt verwirft alles bis zu seiner Generation."
+        },
+        "namen": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "description": "Namen der Werte je Bild, in der Reihenfolge der Bilder. Vorgabe: format/gesichtswerte.json. Unbekannte Namen werden uebergangen."
+        },
+        "bildrate": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 120,
+          "description": "Bilder je Sekunde der Werte. Vorgabe 60."
+        }
+      }
+    },
+    {
+      "title": "werte",
+      "description": "Bilder des Lippenbilds. Duerfen in Stuecken und vor dem Ton kommen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "zug",
+        "generation",
+        "ab_ms",
+        "bilder"
+      ],
+      "properties": {
+        "art": {
+          "const": "werte"
+        },
+        "zug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Kennung des Zugs; gleich fuer alle Nachrichten dieses Zugs."
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Waechst mit jedem Zug. Ein Halt verwirft alles bis zu seiner Generation."
+        },
+        "ab_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360000,
+          "description": "Zeit des ersten Bilds auf der Tonspur des Zugs."
+        },
+        "bilder": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 600,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "description": "Je Bild so viele Werte wie namen, je 0 bis 1 (wird begrenzt)."
+        }
+      }
+    },
+    {
+      "title": "uhr",
+      "description": "Abspielzeit des Tons. Ohne neue Uhr laeuft das Lippenbild nur kurz weiter (daten/zeichner-grenzen.json, uhr.ausfall_ms).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "zug",
+        "generation",
+        "t_ms"
+      ],
+      "properties": {
+        "art": {
+          "const": "uhr"
+        },
+        "zug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Kennung des Zugs; gleich fuer alle Nachrichten dieses Zugs."
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Waechst mit jedem Zug. Ein Halt verwirft alles bis zu seiner Generation."
+        },
+        "t_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360000,
+          "description": "Stelle der Tonspur, die gerade zu hoeren ist."
+        },
+        "laeuft": {
+          "type": "boolean",
+          "description": "false: der Ton steht an dieser Stelle. Vorgabe true."
+        }
+      }
+    },
+    {
+      "title": "ende",
+      "description": "Der Ton des Zugs ist zu Ende.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "zug",
+        "generation"
+      ],
+      "properties": {
+        "art": {
+          "const": "ende"
+        },
+        "zug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Kennung des Zugs; gleich fuer alle Nachrichten dieses Zugs."
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Waechst mit jedem Zug. Ein Halt verwirft alles bis zu seiner Generation."
+        }
+      }
+    },
+    {
+      "title": "halt",
+      "description": "Sofort still. Alles mit dieser oder einer aelteren Generation wird verworfen, auch was spaeter noch ankommt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "generation"
+      ],
+      "properties": {
+        "art": {
+          "const": "halt"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Waechst mit jedem Zug. Ein Halt verwirft alles bis zu seiner Generation."
+        }
+      }
+    },
+    {
+      "title": "stimmung",
+      "description": "Stimmung, in der die Figur ruht, und optional eine Geste. Unbekanntes wird neutral bzw. faellt weg.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "name"
+      ],
+      "properties": {
+        "art": {
+          "const": "stimmung"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,31}$"
+        },
+        "geste": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,31}$"
+        }
+      }
+    },
+    {
+      "title": "haltung",
+      "description": "ruhe, zuhoeren, denken oder sprechen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "name"
+      ],
+      "properties": {
+        "art": {
+          "const": "haltung"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,31}$"
+        }
+      }
+    },
+    {
+      "title": "pause",
+      "description": "Der Zeichner steht (verdeckt, minimiert, gesperrt).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "an"
+      ],
+      "properties": {
+        "art": {
+          "const": "pause"
+        },
+        "an": {
+          "type": "boolean"
+        }
+      }
+    },
+    {
+      "title": "bewegung",
+      "description": "Bewegung verringern: kein Wiegen, kein wandernder Blick.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "verringern"
+      ],
+      "properties": {
+        "art": {
+          "const": "bewegung"
+        },
+        "verringern": {
+          "type": "boolean"
+        }
+      }
+    },
+    {
+      "title": "stufe",
+      "description": "Bildqualitaet aus daten/zeichner-grenzen.json (stufen).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "art",
+        "name"
+      ],
+      "properties": {
+        "art": {
+          "const": "stufe"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,31}$"
+        }
+      }
+    }
+  ]
+}

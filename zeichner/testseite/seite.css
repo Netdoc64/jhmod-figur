@@ -1,0 +1,45 @@
+:root {
+  color-scheme: light dark;
+  --grund: #f3f6f6;
+  --karte: #ffffff;
+  --text: #14272c;
+  --leise: #53686e;
+  --rand: #c9d6d8;
+  --haupt: #1f6f7a;
+  --haupt-text: #ffffff;
+  --buehne: #e3eeee;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grund: #0f1b1e;
+    --karte: #16262a;
+    --text: #e6f1f1;
+    --leise: #9db3b7;
+    --rand: #2c4349;
+    --haupt: #5ad1c0;
+    --haupt-text: #0b1a1d;
+    --buehne: #0b1517;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--grund); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 1.4rem; margin: 0 0 4px; }
+.leise { color: var(--leise); margin: 0 0 20px; max-width: 70ch; }
+.reihe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 760px) { .reihe { grid-template-columns: 1fr; } }
+.buehne { background: var(--karte); border: 1px solid var(--rand); border-radius: 12px; padding: 12px; }
+.rahmen { background: var(--buehne); border-radius: 8px; aspect-ratio: 1 / 1; overflow: hidden; }
+.rahmen canvas { display: block; width: 100%; height: 100%; }
+.stand { margin: 10px 2px 0; color: var(--leise); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.untertitel { margin: 6px 2px 0; min-height: 1.5em; }
+fieldset { border: 1px solid var(--rand); border-radius: 12px; background: var(--karte); margin: 0 0 14px; padding: 10px 14px 14px; }
+legend { padding: 0 6px; font-weight: 600; }
+label { display: block; margin: 6px 0; }
+textarea, select { width: 100%; font: inherit; color: inherit; background: var(--grund); border: 1px solid var(--rand); border-radius: 8px; padding: 8px; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+button { font: inherit; color: var(--text); background: var(--grund); border: 1px solid var(--rand); border-radius: 8px; padding: 6px 14px; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+button:hover { border-color: var(--haupt); }
+button:focus-visible, textarea:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--haupt); outline-offset: 2px; }
+button[aria-pressed="true"], #sprich { background: var(--haupt); color: var(--haupt-text); border-color: var(--haupt); }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }

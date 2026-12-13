@@ -1,0 +1,11 @@
+{
+  "format": "jhmod-figur-sperrliste",
+  "fassung": 1,
+  "hinweis": "Was in diesem Repo nicht stehen darf. Dieses Repo nennt nur das oeffentliche SDK, keinen bestimmten Host und keinen Rechner. Gesperrte Woerter stehen nur als Pruefsumme hier (werkzeuge/sperrwort.mjs rechnet sie), damit die Liste selbst nichts nennt. Geprueft werden einzelne Woerter und Paare aufeinanderfolgender Woerter.",
+  "salz": "jhmod-figur-offen-1",
+  "woerter": ["e3618cf5120421a05082bd13","24cf18de5755ea057ab7d47c","ebae3812008a387643739d92","240f721faf66e22ebb135214","cb9d9c6e94c039a646988e0b","16ef396b84f58f439f0b329a","05feefd028b56f2f23d6a73b","f389dbc6b15cfb245cc4dc48","59f6b48dd63b96be5694f581","1ab29d5472da289dba91e0d3","dde0183fbd672517710a99b6","dbd685f3e76e0b3dbc594272","ce85125b441f3f354a9e9242","e8268628fdaab7e1b077d790","4db3c85bbfd80fc1761c9c3c","b68a6ca368fdab9950687976","33b4e3188855375ce9cb4964","a858fb34d5ca0ccd6951b3bb","bff0922f6edbf55506dfd87c","8f30e5300b09d6cf4cffd9f2","40f1af28ee3c2edec2903561","effce9a4e927a2cc32e03fdd","f312b688cf7382678713732b","f22d76b66d014c31c93fe18f","6c2d084bbd61232b9094d034","ff2119336882e3762085634e","007564ed89b9cb7087075d44","10061389cee4e5d61cd0848e","3a80165213a90c26cf5922a2","df6914a144f95a82e090d43a","057679710d889bd9f61b4d72","9540d5b588d6b6de0c6788ce","efade17eafb2f8370d59bd32","01988f1ccd913faaef0d1217","09fcaffde85c7fce6a8ba77f","13b56a934cb3698e5c522642","7fbda1febc2a59f024516c34","f9df403653271cc6bda37c50","68225a676876f92308ce1f8e","9ffb3b115ecabe732d93e5f2","da2d3e4da0b18b17e2358dff","b945bd4ae467311e73ad9d13","746b6ee533b61bfc71e47f31","6444ae3d5cf1045acf661a0f","f3eb78cf558ca4d709778ee7"],
+  "muster": ["\\badr-\\d", "\\bpatch \\d{3}\\b", "\\bfp[-_]", "[a-z]:[\\\\/]users", "/users/", "://(?!github\\.com/Netdoc64/jhmod-|json-schema\\.org/|127\\.0\\.0\\.1[:/]|www\\.apache\\.org/licenses/|x\\b)"],
+  "musterHinweis": "Regeln, die nichts verraten: Verweise auf interne Entscheidungen und Aenderungsnummern, Pfade eines Rechners, und jede Adresse ausser dem SDK, diesem Repo, dem Schema-Standard, der Lizenz und dem eigenen Rechner.",
+  "dateiendungen": [".uasset", ".umap", ".dll", ".exe", ".onnx", ".pt", ".pth", ".safetensors", ".bin"],
+  "dateiMax_kb": 512
+}

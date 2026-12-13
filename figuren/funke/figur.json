@@ -1,0 +1,21 @@
+{
+  "format": "jhmod-figur-eingebaut",
+  "fassung": 1,
+  "id": "funke",
+  "titel": "Funke",
+  "beschreibung": "Mitgelieferte Beispielfigur: ein gezeichneter Kopf mit Leuchtring. Erkennbar eine KI-Figur, kein Abbild eines Menschen.",
+  "alt": "Gezeichnete Figur mit Leuchtring über dem Kopf",
+  "herkunft": "Eigens für dieses Repo gezeichnet, als Programm, ohne fremde Vorlage.",
+  "lizenz": "MIT OR Apache-2.0",
+  "farben": {
+    "haut": "#bfe6e0",
+    "linie": "#24424a",
+    "augweiss": "#f4fbfa",
+    "auge": "#1f6f7a",
+    "lippe": "#3d7f88",
+    "innen": "#102a30",
+    "zunge": "#e08a8a",
+    "zahn": "#f4fbfa",
+    "ring": "#5ad1c0"
+  }
+}

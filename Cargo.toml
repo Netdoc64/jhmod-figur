@@ -1,0 +1,25 @@
+[package]
+name = "jhmod-figur"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Figur: eine gezeichnete Figur, die mitspricht. JHMOD-Modul mit offenem Zeichner."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Netdoc64/jhmod-figur"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Hauptversion = Modul-ABI des SDK. Ab 5.2 kennt das SDK die Art figur (Ansicht 8).
+jhmod-modul = { git = "https://github.com/Netdoc64/jhmod-sdk", version = "5.2" }
+
+# Eigenstaendig, auch wenn der Ordner in einem anderen Workspace liegt.
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

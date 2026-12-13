@@ -1,0 +1,94 @@
+# jhmod-figur
+
+Eine gezeichnete Figur, die mitspricht: Mund im Takt der Stimme, Stimmung, Blinzeln, kleine Kopfbewegungen.
+Gebaut als JHMOD-Modul mit dem [JHMOD-SDK](https://github.com/Netdoc64/jhmod-sdk) (`jhmod-modul` ab 5.2, ABI 5,
+Ansicht 8).
+
+Die Figur ist ab Werk **aus**. Sie führt nichts aus: sie zeigt und spricht nur, was der Host ohnehin sagt.
+
+## Was hier liegt
+
+| Teil | Ort | Wozu |
+|---|---|---|
+| Modul | [`src/`](src/lib.rs), [`jhmod.json`](jhmod.json), [`ki.md`](ki.md) | zeigt Stand und Schalter, nennt dem Host die Figur (Art `figur`) |
+| Zeichner | [`zeichner/`](zeichner/zeichner.mjs) | zeichnet die Figur mit WebGPU, sonst als Ersatzbild in 2D |
+| Testseite | [`zeichner/testseite/`](zeichner/testseite/index.html) | der Zeichner in jedem Browser, ohne Host |
+| Steuerformat | [`format/STEUERUNG.md`](format/STEUERUNG.md), [Schema](format/figur-steuerung.schema.json), [Beispiele](format/beispiele.json) | Nachrichten vom Host an den Zeichner |
+| Gesichtswerte | [`format/gesichtswerte.json`](format/gesichtswerte.json) | die 52 Werte nach ihren ARKit-Namen |
+| Stimmungen | [`daten/stimmungen.json`](daten/stimmungen.json) | Stimmungen, Haltungen, Gesten |
+| Grenzen | [`daten/zeichner-grenzen.json`](daten/zeichner-grenzen.json) | alle Schwellen und Zeiten des Zeichners |
+| Beispielfigur | [`figuren/funke/`](figuren/funke/figur.json) | „Funke“, eigens für dieses Repo gezeichnet |
+
+## Wer was tut
+
+| | Modul (dieses Repo) | Zeichner (dieses Repo) | Host |
+|---|---|---|---|
+| Schalter an/aus, Still, Lautstärke | zeigt sie und ruft Werkzeuge | – | führt aus |
+| Figur in der Ansicht | nennt Figur, Stimmung, Geste | zeichnet | bettet den Zeichner ein und speist ihn |
+| Stimme und Ton | – | – | erzeugt und spielt |
+| Lippenbild | – | zeigt es zur Abspielzeit | rechnet es aus dem Ton und schickt es |
+| Halt | Knopf „Still“ | verwirft den Zug im selben Bild | hält Ton und Werte an |
+
+Das Modul bekommt weder Ton noch Bild der Figur. Der Zeichner lädt nichts nach und öffnet keine Verbindung: Figur,
+Stimmungen und Grenzen bekommt er als Werte, alles Weitere als Nachrichten des Steuerformats.
+
+## Werkzeuge, die das Modul vom Host braucht
+
+Ein Mensch gibt sie am Host frei; ohne Freigabe zeigt das Modul die Abweisung mit dem nächsten Schritt.
+
+| Werkzeug | Argumente | Antwort |
+|---|---|---|
+| `figur_stand` | – | `an` (Ja/Nein), `lage` (`bereit` oder ein anderes Wort), `text`, optional `naechster`, `lautstaerke` (0 bis 100) |
+| `figur_einstellen` | `an` oder `lautstaerke` | der neue Stand wie oben |
+| `figur_still` | – | beliebig; hält Stimme und Figur sofort an |
+
+Ist `lage` nicht `bereit`, zeigt das Modul `text` als Ursache und `naechster` als nächsten Schritt.
+
+## Ansehen
+
+```sh
+node zeichner/testseite/dienen.mjs
+```
+
+Dann die genannte Adresse öffnen. Die Testseite hat keine Stimme: „Sprechen“ bewegt nur den Mund, nach einer groben
+Schätzung je Buchstabe. Mit „Ersatzbild erzwingen“ läuft das 2D-Bild auch auf einem Rechner mit WebGPU.
+
+## Bauen und prüfen
+
+```sh
+cargo test
+cargo build --release --target wasm32-unknown-unknown
+node --test test/*.test.mjs
+```
+
+Ausgeliefert werden `target/wasm32-unknown-unknown/release/jhmod_figur.wasm` und `jhmod.json`. Installieren und
+freigeben ist Sache des Hosts und eines Menschen.
+
+## Stand
+
+| Teil | Stand |
+|---|---|
+| Modul 0.1.0 | fertig, mit Tests |
+| Zeichner: Ablauf, WebGPU, Ersatzbild 2D | fertig, mit Tests; auf der Testseite angesehen |
+| Zeichner: WebGL2 als Zwischenstufe | **nicht gebaut**; ohne WebGPU kommt gleich das Ersatzbild |
+| Figur | nur Kopf und Schultern der Beispielfigur; Körper, Detailstufen und eigene Figuren (VRM) folgen |
+| Lippenbild | kommt vom Host; die Testseite schätzt nur |
+| Messung | Bildzeit je Bild wird gemeldet; Grafikspeicher und Strom sind nicht gemessen |
+
+## Verboten
+
+Dieses Repo und Figuren, die hierher eingereicht werden, bilden keinen echten Menschen nach, keine fremde Figur aus
+Spiel, Film oder Marke, und keine Figur, die sich als Bank, Behörde oder Support ausgibt. Minderjährig wirkende
+Figuren in sexuellem Zusammenhang sind ausgeschlossen, gleich welches Alter angegeben ist.
+
+## Lizenz
+
+Wahlweise unter einer dieser Lizenzen:
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT-Lizenz ([LICENSE-MIT](LICENSE-MIT))
+
+Das gilt für Code, Daten und die Beispielfigur. Beiträge, die zur Aufnahme eingereicht werden, stehen ohne
+ausdrückliche andere Angabe unter beiden Lizenzen (wie in der Apache-2.0-Lizenz beschrieben), ohne weitere Bedingungen.
+
+Stimmen- und Lippenmodelle gehören nicht zu diesem Repo. Ein Host lädt sie unter ihrer eigenen Lizenz.

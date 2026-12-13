@@ -1,0 +1,77 @@
+{
+  "format": "jhmod-figur-stimmungen",
+  "fassung": 1,
+  "hinweis": "Stimmungen, Haltungen und Gesten der Figur. werte sind Gesichtswerte (format/gesichtswerte.json), kopf sind Grad: nick (vor), dreh (zur Seite), neig (zur Schulter). Ein unbekannter Name wird zur Stimmung neutral, eine unbekannte Geste faellt weg. Beim Sprechen gehoert der Mund dem Lippenbild: Werte mit den Vorsilben aus mundVorsilben wirken dann nicht.",
+  "neutral": "neutral",
+  "stimmungen": {
+    "neutral": { "titel": "Neutral", "werte": {}, "kopf": {} },
+    "freudig": {
+      "titel": "Freudig",
+      "werte": {
+        "mouthSmileLeft": 0.5, "mouthSmileRight": 0.5, "cheekSquintLeft": 0.35, "cheekSquintRight": 0.35,
+        "eyeSquintLeft": 0.15, "eyeSquintRight": 0.15, "browOuterUpLeft": 0.15, "browOuterUpRight": 0.15
+      },
+      "kopf": {}
+    },
+    "ueberrascht": {
+      "titel": "Überrascht",
+      "werte": {
+        "browInnerUp": 0.7, "browOuterUpLeft": 0.6, "browOuterUpRight": 0.6, "eyeWideLeft": 0.6, "eyeWideRight": 0.6,
+        "jawOpen": 0.15
+      },
+      "kopf": { "nick": -3 }
+    },
+    "nachdenklich": {
+      "titel": "Nachdenklich",
+      "werte": {
+        "browDownLeft": 0.35, "browInnerUp": 0.2, "eyeLookUpLeft": 0.25, "eyeLookUpRight": 0.25,
+        "eyeLookOutLeft": 0.2, "eyeLookInRight": 0.2, "mouthPressLeft": 0.25, "mouthPressRight": 0.25
+      },
+      "kopf": { "neig": 5 }
+    },
+    "bedauernd": {
+      "titel": "Bedauernd",
+      "werte": {
+        "browInnerUp": 0.55, "mouthFrownLeft": 0.4, "mouthFrownRight": 0.4, "eyeLookDownLeft": 0.2, "eyeLookDownRight": 0.2
+      },
+      "kopf": { "nick": 4 }
+    },
+    "aufmerksam": {
+      "titel": "Aufmerksam",
+      "werte": { "eyeWideLeft": 0.2, "eyeWideRight": 0.2, "browOuterUpLeft": 0.2, "browOuterUpRight": 0.2 },
+      "kopf": {}
+    }
+  },
+  "haltungen": {
+    "ruhe": { "titel": "Ruhe", "werte": {}, "kopf": {} },
+    "zuhoeren": {
+      "titel": "Hört zu",
+      "werte": { "eyeWideLeft": 0.12, "eyeWideRight": 0.12, "browInnerUp": 0.1 },
+      "kopf": { "neig": 4, "nick": 2 }
+    },
+    "denken": {
+      "titel": "Denkt nach",
+      "werte": { "eyeLookUpLeft": 0.3, "eyeLookUpRight": 0.3, "eyeLookInLeft": 0.15, "eyeLookOutRight": 0.15, "browDownRight": 0.15 },
+      "kopf": { "neig": -3, "nick": -2 }
+    },
+    "sprechen": { "titel": "Spricht", "werte": {}, "kopf": {} }
+  },
+  "ruhehaltung": "ruhe",
+  "gesten": {
+    "nicken": {
+      "titel": "Nicken",
+      "dauer_ms": 900,
+      "kopf": [[0, 0, 0, 0], [0.2, 9, 0, 0], [0.45, -2, 0, 0], [0.7, 6, 0, 0], [1, 0, 0, 0]]
+    },
+    "kopfschuetteln": {
+      "titel": "Kopfschütteln",
+      "dauer_ms": 1000,
+      "kopf": [[0, 0, 0, 0], [0.2, 0, 10, 0], [0.5, 0, -10, 0], [0.8, 0, 6, 0], [1, 0, 0, 0]]
+    },
+    "neigen": {
+      "titel": "Kopf neigen",
+      "dauer_ms": 1400,
+      "kopf": [[0, 0, 0, 0], [0.25, 0, 0, 9], [0.75, 0, 0, 9], [1, 0, 0, 0]]
+    }
+  }
+}
