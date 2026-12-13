@@ -31,7 +31,7 @@ jhmod_ki!("../ki.md");
 const STIMMUNGEN: &str = include_str!("../daten/stimmungen.json");
 
 /// Fassung der Ansicht, ab der ein Host das Feld `werte` der Figur kennt (angepasste Figur).
-const FASSUNG_WERTE: u32 = 9;
+const FASSUNG_WERTE: u32 = figur::FASSUNG_WERTE;
 
 /// Schluessel im Speicher des Moduls: die gespeicherten Figuren und welche gerade gilt.
 const ABLAGE: &str = "figuren";
@@ -409,6 +409,13 @@ impl Modul for Figur {
             let mut f = figur::figur("fig", "Gezeichnete Figur, die mitspricht").stimmung(&self.stimmung);
             if let Some(g) = &self.geste {
                 f = f.geste(g);
+            }
+            // Angepasste Figur: nur an einen Host, der das Feld kennt, und nur, was die eigene Pruefung besteht.
+            // Ein aelterer Host wiese die ganze Ansicht ab; er zeigt weiter die Grundfigur.
+            if self.schirm >= FASSUNG_WERTE && anpassen::aendert(&self.entwurf) {
+                if let Ok(werte) = self.grenzen.pruefe(&self.entwurf) {
+                    f = f.werte(werte);
+                }
             }
             a.inhalt.push(f.wert());
         } else {

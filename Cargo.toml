@@ -1,6 +1,6 @@
 [package]
 name = "jhmod-figur"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 publish = false
 description = "Figur: eine gezeichnete Figur, die mitspricht. JHMOD-Modul mit offenem Zeichner."
@@ -12,7 +12,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 # Hauptversion = Modul-ABI des SDK. Ab 5.2 kennt das SDK die Art figur (Ansicht 8).
-jhmod-modul = { git = "https://github.com/Netdoc64/jhmod-sdk", version = "5.2" }
+jhmod-modul = { git = "https://github.com/Netdoc64/jhmod-sdk", version = "5.3" }
 # Die Muster fuer Kennung, Farbe, Adressen und Programmtext stehen in daten/figur-grenzen.json.
 regex-lite = "0.1"
 
