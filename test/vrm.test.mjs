@@ -6,9 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pruefeVrm } from '../pruefer/vrm.mjs';
-import { ladeFigurdatei } from '../zeichner/vrm/laden.mjs';
-import { leseVrm } from '../zeichner/vrm/lesen.mjs';
-import { erzeugeAbbildung, leereGewichte } from '../zeichner/vrm/ausdruck.mjs';
+import { grenzenFuerRechner, ladeFigurdatei } from '../zeichner/vrm/laden.mjs';
+import { knochenName, leseVrm } from '../zeichner/vrm/lesen.mjs';
+import { erzeugeAbbildung, formName, leereGewichte } from '../zeichner/vrm/ausdruck.mjs';
 import { erzeugeGeruest, kameraFuer } from '../zeichner/vrm/geruest.mjs';
 import { punkt, sicht } from '../zeichner/vrm/mathe.mjs';
 import { WGSL, erzeugeVrmMaler } from '../zeichner/vrm/maler.mjs';
@@ -23,6 +23,7 @@ const tafel = lies('daten/vrm-ausdruecke.json');
 const namen52 = lies('format/gesichtswerte.json').namen;
 const koerper = lies('daten/koerper.json');
 const kamera = lies('daten/kamera.json');
+const knochenNamen = lies('daten/knochen-namen.json');
 const regeln = zeichnerGrenzen.vrm;
 const lade = (bytes) => ladeFigurdatei(bytes, { figurGrenzen, zeichnerGrenzen, gesichtswerte: namen52 });
 const werte = (eintraege) => {
@@ -84,7 +85,6 @@ test('Leser: kaputte Verweise werden ein Satz, nie ein Wurf', () => {
     (g) => { g.nodes[1].children = [0]; },
     (g) => { g.accessors[0].sparse = { count: 1 }; },
     (g) => { g.meshes[0].primitives[0].targets[0].POSITION = 2; },
-    (g) => { delete g.extensions.VRMC_vrm; },
   ];
   for (const [i, aendern] of faelle.entries()) {
     const r = leseVrm(prueffigur({ aendern }), regeln);
@@ -105,33 +105,180 @@ test('Leser: kaputte Verweise werden ein Satz, nie ein Wurf', () => {
   for (const b of [new Uint8Array(0), new Uint8Array(64), 'text', null]) assert.ok(leseVrm(b, regeln).fehler);
 });
 
-test('Leser: die Summe der Formpunkte ueber alle Netzteile ist begrenzt, die Grenze steht in den Daten', () => {
+test('Leser: ueber dem Budget der Formpunkte bleibt eine Form ohne Wirkung; die Figur wird trotzdem gelesen', () => {
   const bytes = prueffigur();
   const gut = leseVrm(bytes, regeln);
   const summe = gut.modell.netze.flatMap((n) => n.teile).flatMap((t) => t.formen).reduce((s, f) => s + f.stellen.length, 0);
   assert.ok(summe > 0, 'die Prueffigur hat Formen, die Punkte bewegen');
   assert.ok(Number.isSafeInteger(regeln.formpunkteMax) && regeln.formpunkteMax >= summe);
-  // Genau an der Grenze geht es, einen Punkt darunter nicht.
-  assert.ok(leseVrm(bytes, { ...regeln, formpunkteMax: summe }).modell);
-  const zuViel = leseVrm(bytes, { ...regeln, formpunkteMax: summe - 1 });
-  assert.equal(zuViel.modell, undefined);
-  assert.match(zuViel.fehler, /Formen der Figur bewegen zusammen zu viele Punkte/);
+  // Genau im Budget fehlt nichts; einen Punkt darunter bleibt die letzte Form leer, und das Modell sagt es.
+  const genau = leseVrm(bytes, { ...regeln, formpunkteMax: summe }).modell;
+  assert.deepEqual([genau.ausgelassen.formen, genau.hinweise], [0, []]);
+  const knapp = leseVrm(bytes, { ...regeln, formpunkteMax: summe - 1 }).modell;
+  assert.equal(knapp.ausgelassen.formen, 1);
+  assert.match(knapp.hinweise[0], /1 Formen der Figur weggelassen/);
+  assert.equal(knapp.netze[0].formen, genau.netze[0].formen, 'die Zaehlung der Formen bleibt, damit Ausdruecke weiter passen');
+  assert.equal(knapp.netze[0].teile[0].formen.at(-1).stellen.length, 0);
   // Die Summe zaehlt ueber Netzteile hinweg: dasselbe Netzteil zweimal ueberschreitet eine Grenze, die eines haelt.
   const doppelt = prueffigur({ aendern: (g) => { g.meshes[0].primitives.push(structuredClone(g.meshes[0].primitives[0])); } });
   const einzeln = leseVrm(prueffigur(), regeln).modell.netze[0].teile[0].formen.reduce((s, f) => s + f.stellen.length, 0);
-  assert.ok(leseVrm(doppelt, { ...regeln, formpunkteMax: einzeln * 2 }).modell);
-  assert.match(leseVrm(doppelt, { ...regeln, formpunkteMax: einzeln * 2 - 1 }).fehler, /zu viele Punkte/);
-  // Der Weg ueber den Pruefer meldet denselben Satz als Grund.
+  assert.equal(leseVrm(doppelt, { ...regeln, formpunkteMax: einzeln * 2 }).modell.ausgelassen.formen, 0);
+  assert.equal(leseVrm(doppelt, { ...regeln, formpunkteMax: einzeln * 2 - 1 }).modell.ausgelassen.formen, 1);
+  // Der Weg ueber den Pruefer liefert das Modell mit dem Hinweis.
   const eng = structuredClone(zeichnerGrenzen);
   eng.vrm.formpunkteMax = summe - 1;
+  delete eng.vrm.rechner;
   const r = ladeFigurdatei(bytes, { figurGrenzen, zeichnerGrenzen: eng, gesichtswerte: namen52 });
-  assert.equal(r.ok, false);
-  assert.match(r.grund, /zu viele Punkte/);
-  // Ohne die Grenze in den Daten liest der Leser keine Form: eine fehlende Zahl ist kein Freibrief.
+  assert.equal(r.ok, true);
+  assert.equal(r.modell.hinweise.length, 1);
+  // Ohne die Zahl in den Daten liest der Leser keine Form: eine fehlende Zahl ist kein Freibrief.
   const ohne = { ...regeln };
   delete ohne.formpunkteMax;
-  assert.equal(leseVrm(bytes, ohne).modell, undefined);
+  const leer = leseVrm(bytes, ohne).modell;
+  assert.equal(leer.netze.flatMap((n) => n.teile).flatMap((t) => t.formen).reduce((s, f) => s + f.stellen.length, 0), 0);
 });
+
+test('Leser: ein Netzteil ueber dem Budget der Punkte wird weggelassen, nicht die Figur abgewiesen', () => {
+  const punkte = leseVrm(prueffigur(), regeln).modell.netze[0].teile[0].punkte.length / 3;
+  const doppelt = prueffigur({ aendern: (g) => { g.meshes[0].primitives.push(structuredClone(g.meshes[0].primitives[0])); } });
+  assert.equal(leseVrm(doppelt, { ...regeln, punkteMax: punkte * 2 }).modell.ausgelassen.teile, 0);
+  const m = leseVrm(doppelt, { ...regeln, punkteMax: punkte * 2 - 1 }).modell;
+  assert.equal(m.netze[0].teile.length, 1);
+  assert.deepEqual([m.ausgelassen.teile, m.ausgelassen.punkte], [1, punkte]);
+  assert.match(m.hinweise[0], /1 Teile der Figur weggelassen/);
+  // Passt gar nichts, sagt der Leser, woran es liegt.
+  assert.match(leseVrm(prueffigur(), { ...regeln, punkteMax: punkte - 1 }).fehler, /für diesen Rechner zu groß/);
+});
+
+test('Grenzen je Rechner: die hoechste erreichte Stufe ersetzt die Grundwerte, ohne Angabe gelten die Grundwerte', () => {
+  const stufen = regeln.rechner.stufen;
+  assert.ok(stufen.length >= 1);
+  assert.equal(grenzenFuerRechner(regeln, null), regeln);
+  assert.equal(grenzenFuerRechner(regeln, { speicher_gb: undefined }), regeln);
+  assert.equal(grenzenFuerRechner(regeln, { speicher_gb: 0.5 }).punkteMax, regeln.punkteMax);
+  const hoch = [...stufen].sort((a, b) => a.ab_gb - b.ab_gb).at(-1);
+  const g = grenzenFuerRechner(regeln, { speicher_gb: hoch.ab_gb });
+  for (const [feld, wert] of Object.entries(hoch)) if (feld !== 'ab_gb') assert.equal(g[feld], wert, feld);
+  assert.equal(g.armeSenken_grad, regeln.armeSenken_grad, 'was die Stufe nicht nennt, bleibt');
+  assert.equal(g.ab_gb, undefined);
+  // Jede Stufe nennt nur Felder, die es als Grundwert gibt, und keine senkt einen.
+  for (const s of stufen) for (const [feld, wert] of Object.entries(s)) if (feld !== 'ab_gb') assert.ok(Number.isFinite(regeln[feld]) && wert >= regeln[feld], `${s.ab_gb} GB: ${feld}`);
+  // Ein Browser nennt hoechstens 8 GB: eine Stufe darueber wuerde dort nie gelten.
+  const eng = ladeFigurdatei(prueffigur(), { figurGrenzen, zeichnerGrenzen: { ...zeichnerGrenzen, vrm: { ...regeln, punkteMax: 1, rechner: { stufen: [{ ab_gb: 4, punkteMax: regeln.punkteMax }] } } }, gesichtswerte: namen52, rechner: { speicher_gb: 8 } });
+  assert.equal(eng.ok, true, 'der Weg ueber laden.mjs rechnet mit den Werten des Rechners');
+});
+
+// ── GLB ohne VRM-Angaben ─────────────────────────────────────────────────────────────────────────────────────
+
+const MIXAMO = ['mixamorig:Hips', 'mixamorig:Spine', 'mixamorig:Neck', 'mixamorig:Head', 'mixamorig:LeftArm', 'mixamorig:RightArm'];
+/** Die Prueffigur ohne VRM-Angaben, mit den Knochennamen eines verbreiteten Skeletts. */
+const glbFigur = ({ namen = [], knochen = MIXAMO, aendern = () => {} } = {}) => prueffigur({ namen, aendern: (g) => {
+  delete g.extensions;
+  delete g.extensionsUsed;
+  knochen.forEach((name, i) => { g.nodes[i].name = name; });
+  aendern(g);
+} });
+const ladeGlb = (bytes, mehr = {}) => ladeFigurdatei(bytes, { figurGrenzen, zeichnerGrenzen, gesichtswerte: namen52, knochenNamen, ...mehr });
+
+test('GLB: ohne VRM-Angaben wird die Figur gelesen; Knochen findet der Leser am Namen', () => {
+  const r = ladeGlb(glbFigur());
+  assert.equal(r.ok, true, r.grund);
+  assert.equal(r.befund.art, 'glb');
+  assert.equal(r.modell.art, 'glb');
+  assert.deepEqual(r.modell.knochen, { head: 3, neck: 2, leftUpperArm: 4, rightUpperArm: 5 });
+  // Andere Schreibweisen desselben Skeletts und andere Werkzeuge.
+  for (const [name, soll] of [['Head', 'head'], ['Bip001 Head', 'head'], ['CC_Base_Head', 'head'], ['J_Bip_C_Neck', 'neck'], ['upperarm_l', 'leftUpperArm'], ['upper_arm.R', 'rightUpperArm'], ['mixamorig1:LeftEye', null]]) {
+    const n = knochenName(name, knochenNamen);
+    const treffer = Object.entries(knochenNamen.knochen).find(([, liste]) => liste.includes(n))?.[0] ?? null;
+    if (soll) assert.equal(treffer, soll, name);
+  }
+  assert.equal(knochenName('mixamorig:Head', knochenNamen), 'head');
+  assert.equal(knochenName('Armature|DEF-head', knochenNamen), 'head');
+  assert.equal(knochenName('def', knochenNamen), 'def', 'eine Vorsilbe allein bleibt ein Name');
+  // Keine Vorsilbe ist der Anfang eines Namens der Tafel: sonst fiele er beim Vereinfachen weg.
+  for (const v of knochenNamen.vorsilben) for (const n of Object.values(knochenNamen.knochen).flat()) assert.ok(!n.startsWith(v), `${v} / ${n}`);
+  // Die Tafel nennt ihre Namen schon vereinfacht, und kein Name steht bei zwei Knochen.
+  const alle = Object.values(knochenNamen.knochen).flat();
+  for (const n of alle) assert.equal(n, n.toLowerCase().replace(/[^a-z0-9]/g, ''), n);
+  assert.equal(new Set(alle).size, alle.length);
+  // Ohne Tafel oder mit unbekannten Namen: keine Knochen, aber ein Modell.
+  assert.deepEqual(ladeGlb(glbFigur(), { knochenNamen: null }).modell.knochen, {});
+  const fremd = ladeGlb(glbFigur({ knochen: ['a', 'b', 'c', 'd', 'e', 'f'] }));
+  assert.equal(fremd.ok, true);
+  assert.deepEqual(fremd.modell.knochen, {});
+  // Ein Knoten gleichen Namens, der zu keiner Haut gehoert, geht nicht vor.
+  const doppelt = ladeGlb(glbFigur({ aendern: (g) => { g.nodes.push({ name: 'Head' }); g.scenes[0].nodes.unshift(g.nodes.length - 1); } }));
+  assert.equal(doppelt.modell.knochen.head, 3);
+});
+
+test('GLB: der Kopf dreht sich, die Arme senken sich nur um den Rest, ohne Skelett steht die Figur', () => {
+  const m = ladeGlb(glbFigur()).modell;
+  const geruest = erzeugeGeruest(m, regeln);
+  const ruhe = geruest.rechne(null)[m.knochen.head].slice();
+  const gedreht = geruest.rechne({ kopf: { nick: 0, dreh: 20, neig: 0 }, blick: { x: 0, y: 0 } })[m.knochen.head];
+  assert.ok(Math.abs(gedreht[0] - ruhe[0]) > 0.01, 'der Kopfknochen dreht sich mit der Pose');
+  assert.ok(geruest.kopfOrt, 'die Kamera findet den Kopf');
+  // Arme ohne Unterarm: der Leser weiss nicht, wie sie haengen, und laesst sie stehen.
+  const arm = m.knochen.leftUpperArm;
+  assert.deepEqual(Array.from(geruest.rechne(null)[arm]), Array.from(erzeugeGeruest({ ...m, knochen: {} }, regeln).rechne(null)[arm]));
+  // Mit Unterarm: haengt der Arm schon 45 Grad, wird nur der Rest gesenkt; haengt er tiefer als das Ziel, nichts.
+  const mitUnterarm = (dx, dy) => ladeGlb(glbFigur({ aendern: (g) => {
+    g.nodes.push({ name: 'mixamorig:LeftForeArm', translation: [dx, dy, 0] }, { name: 'mixamorig:RightForeArm', translation: [-dx, dy, 0] });
+    g.nodes[4].children = [g.nodes.length - 2];
+    g.nodes[5].children = [g.nodes.length - 1];
+  } })).modell;
+  const winkel = (modell) => {
+    const welt = erzeugeGeruest(modell, regeln).rechne(null);
+    const a = welt[modell.knochen.leftUpperArm];
+    const b = welt[modell.knoten[modell.knochen.leftUpperArm].kinder[0]];
+    return Math.atan2(-(b[13] - a[13]), Math.abs(b[12] - a[12])) * 180 / Math.PI;
+  };
+  assert.ok(nah(winkel(mitUnterarm(0.2, 0)), regeln.armeSenken_grad, 0.01), 'aus der T-Haltung: ganz');
+  assert.ok(nah(winkel(mitUnterarm(0.2, -0.2)), regeln.armeSenken_grad, 0.01), 'aus 45 Grad: bis zum selben Ziel');
+  assert.ok(nah(winkel(mitUnterarm(0.02, -0.2)), Math.atan2(0.2, 0.02) * 180 / Math.PI, 0.01), 'haengt schon tiefer: bleibt');
+
+  const starr = ladeGlb(glbFigur({ aendern: (g) => {
+    delete g.skins;
+    delete g.nodes[6].skin;
+    delete g.meshes[0].primitives[0].attributes.JOINTS_0;
+    delete g.meshes[0].primitives[0].attributes.WEIGHTS_0;
+  } }));
+  assert.equal(starr.ok, true, starr.grund);
+  assert.equal(starr.modell.haeute.length, 0);
+  assert.ok(starr.befund.hinweise.some((h) => /kein Skelett/.test(h)));
+  assert.ok(erzeugeGeruest(starr.modell, regeln).rechne({ kopf: { nick: 5, dreh: 5, neig: 0 }, blick: { x: 0, y: 0 } }));
+});
+
+test('GLB: Formen gehen ueber ihre Namen: die 52 Gesichtswerte direkt, bekannte Mundformen ueber den Ersatz', () => {
+  // Die Prueffigur traegt aa, ih, ou, ee, oh und zweimal Blinzeln als Formen, aber keinen Ausdruck.
+  const grob = ladeGlb(glbFigur()).modell;
+  assert.deepEqual(grob.ausdruecke, []);
+  const a = erzeugeAbbildung(grob, namen52, tafel);
+  assert.equal(a.mimik, 'grob');
+  const g = a.gewichte(werte({ jawOpen: 1, eyeBlinkLeft: 1 }), leereGewichte(grob));
+  const stelle = (name) => grob.netze[0].formNamen.indexOf(name);
+  assert.equal(g[0][stelle('aa')], 1, 'der offene Kiefer treibt die Form aa');
+  assert.equal(g[0][stelle('blinkLeft')], 1);
+  assert.equal(g[0][stelle('oh')], 0);
+  // Dieselbe Datei als VRM gelesen haette Ausdruecke; ohne sie zaehlt die Tafel nur bei GLB.
+  assert.equal(erzeugeAbbildung({ ...grob, art: 'vrm1' }, namen52, tafel).mimik, 'keine');
+
+  // Feine Formen, wie Werkzeuge sie schreiben: mit Netzname davor, mit Kurzform fuer die Seite, gross geschrieben.
+  const schreibweise = (n) => (n.endsWith('Left') ? `Face.${n.slice(0, -4)}_L` : n.endsWith('Right') ? `Face.${n.slice(0, -5)}_R` : n.toUpperCase());
+  const voll = ladeGlb(glbFigur({ namen: namen52.map(schreibweise) })).modell;
+  const b = erzeugeAbbildung(voll, namen52, tafel);
+  assert.equal(b.mimik, 'voll');
+  assert.equal(b.direkt.length, namen52.length);
+  assert.equal(formName('Face.eyeBlink_L', tafel.formnamen), 'eyeblinkleft');
+  assert.equal(formName('JAWOPEN', tafel.formnamen), 'jawopen');
+  // Jeder Formname der Tafel ist schon vereinfacht und zeigt auf einen Ausdruck, den der Ersatz kennt.
+  const bekannt = new Set(tafel.ersatz.map((e) => e.ausdruck));
+  for (const [roh, name] of Object.entries(tafel.formAlsAusdruck.namen)) {
+    assert.equal(formName(roh, tafel.formnamen), roh, roh);
+    assert.ok(bekannt.has(name), `${roh} -> ${name}`);
+  }
+});
+
 
 test('Tafel der Ausdruecke: jeder der 52 Gesichtswerte hat einen Ersatz oder steht ausdruecklich ohne', () => {
   const imErsatz = new Set(tafel.ersatz.flatMap((e) => Object.keys(e.aus)));

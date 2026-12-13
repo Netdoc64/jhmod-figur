@@ -1,0 +1,14 @@
+{
+  "format": "jhmod-figur-knochen-namen",
+  "fassung": 1,
+  "hinweis": "Wie der Leser in einer Figurdatei ohne VRM-Angaben (GLB) die Knochen findet, die der Zeichner bewegt: am Namen des Knotens. Geaendert wird hier, nie im Code. Ein Name wird vor dem Vergleich klein geschrieben, alles ausser Buchstaben und Ziffern faellt weg, dann faellt eine der vorsilben am Anfang weg (auch mehrfach). knochen nennt je Knochen (Namen nach VRM) die so vereinfachten Namen, an denen er erkannt wird. Gibt es mehrere Treffer, gilt der erste, der zu einer Haut gehoert. Findet sich ein Knochen nicht, bleibt dieser Teil der Figur still; gezeichnet wird sie trotzdem. Neue Skelette (weitere Werkzeuge, spaeter andere Formate) werden hier eingetragen.",
+  "vorsilben": ["mixamorig", "bip001", "bip01", "ccbase", "valvebiped", "armature", "def"],
+  "knochen": {
+    "head": ["head", "kopf", "jbipchead", "ghead"],
+    "neck": ["neck", "neck1", "neck01", "necklower", "necktwist01", "hals", "jbipcneck"],
+    "leftEye": ["lefteye", "eyeleft", "eyel", "leye", "leyeball", "faciallefteye", "jadjlfaceeye"],
+    "rightEye": ["righteye", "eyeright", "eyer", "reye", "reyeball", "facialrighteye", "jadjrfaceeye"],
+    "leftUpperArm": ["leftarm", "leftupperarm", "upperarmleft", "upperarml", "lupperarm", "larm", "arml", "lshldrbend", "lshldr", "jbiplupperarm", "leftshoulderarm"],
+    "rightUpperArm": ["rightarm", "rightupperarm", "upperarmright", "upperarmr", "rupperarm", "rarm", "armr", "rshldrbend", "rshldr", "jbiprupperarm"]
+  }
+}

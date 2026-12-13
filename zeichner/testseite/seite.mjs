@@ -27,27 +27,38 @@ if (wahl !== null) {
   if (befund.ok) figur = anwenden(grundfigur, befund.figur, figurGrenzen);
 }
 
-// Figurdatei: mit ?vrm=1 (VRM 1.0), ?vrm=0 (VRM 0.x) oder ?vrm=voll (mit den 52 feinen Formen) zeichnet die Seite
+// Was die Umgebung ueber den Rechner weiss; danach richten sich die Grenzen des Zeichners (laden.mjs).
+const rechner = { speicher_gb: navigator.deviceMemory };
+
+// Figurdatei: mit ?vrm=1 (VRM 1.0), ?vrm=0 (VRM 0.x), ?vrm=voll (mit den 52 feinen Formen) oder ?vrm=glb (dieselbe
+// Figur ohne VRM-Angaben, Knochen mit den Namen eines verbreiteten Skeletts) zeichnet die Seite
 // die Prueffigur aus prueffigur.mjs; ueber das Feld „Figurdatei“ eine Datei vom eigenen Rechner. Beide gehen denselben
 // Weg: erst der Pruefer, dann der Leser, dann der Zeichner. Geladen wird nichts.
 let datei = null;
 let dateiHinweis = '';
 async function nimmDatei(bytes) {
-  const [{ ladeFigurdatei }, { erzeugeVrmMaler }, figurGrenzen, tafel] = await Promise.all([
+  const [{ ladeFigurdatei, grenzenFuerRechner }, { erzeugeVrmMaler }, figurGrenzen, tafel, knochenNamen] = await Promise.all([
     import('../vrm/laden.mjs'),
     import('../vrm/maler.mjs'),
     lies('../../daten/figur-grenzen.json'),
     lies('../../daten/vrm-ausdruecke.json'),
+    lies('../../daten/knochen-namen.json'),
   ]);
-  const r = ladeFigurdatei(bytes, { figurGrenzen, zeichnerGrenzen: grenzen, gesichtswerte: gesichtswerte.namen });
+  grenzen.vrm = grenzenFuerRechner(grenzen.vrm, rechner);
+  const r = ladeFigurdatei(bytes, { figurGrenzen, zeichnerGrenzen: grenzen, gesichtswerte: gesichtswerte.namen, knochenNamen });
   datei = r.ok ? { modell: r.modell, tafel, maler: erzeugeVrmMaler } : null;
-  dateiHinweis = r.ok ? [`Figurdatei (VRM ${r.befund.vrm})`, ...r.befund.hinweise].join(' · ') : `Figurdatei abgewiesen: ${r.grund}`;
+  dateiHinweis = r.ok ? [r.befund.vrm ? `Figurdatei (VRM ${r.befund.vrm})` : 'Figurdatei (GLB ohne VRM-Angaben)', ...r.befund.hinweise, ...r.modell.hinweise].join(' · ') : `Figurdatei abgewiesen: ${r.grund}`;
   globalThis.befund = r.befund;
 }
 const probe = new URLSearchParams(location.search).get('vrm');
 if (probe !== null) {
   const { prueffigur } = await import('./prueffigur.mjs');
-  await nimmDatei(prueffigur(probe === 'voll' ? { namen: gesichtswerte.namen } : { fassung: probe === '0' ? '0' : '1' }));
+  const ohneAngaben = (g) => {
+    delete g.extensions;
+    delete g.extensionsUsed;
+    ['Hips', 'Spine', 'Neck', 'Head', 'LeftArm', 'RightArm'].forEach((name, i) => { g.nodes[i].name = `mixamorig:${name}`; });
+  };
+  await nimmDatei(prueffigur(probe === 'voll' ? { namen: gesichtswerte.namen } : probe === 'glb' ? { aendern: ohneAngaben } : { fassung: probe === '0' ? '0' : '1' }));
 }
 
 const $ = (id) => document.getElementById(id);

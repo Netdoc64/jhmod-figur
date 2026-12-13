@@ -36,7 +36,7 @@
     "kleidung": { "ausschnitt": [0, 0.5], "spitz": [0, 1], "kragen": [0, 0.5] }
   },
   "vrm": {
-    "hinweis": "Was der Zeichner von einer Figurdatei im Format VRM nimmt; der Pruefer (daten/figur-grenzen.json) hat sie vorher angenommen. punkteMax, knotenMax, knochenMax: mehr liest der Zeichner nicht. formenMax: Formen je Netz. formpunkteMax: Punkte, die alle Formen aller Netzteile zusammen bewegen (je bewegtem Punkt haelt der Zeichner eine Stelle und drei Zahlen); mehr liest der Zeichner nicht. ausdrueckeMax: Ausdruecke der Datei. texturKante_px: groessere Bilder werden beim Entpacken verkleinert. formSchwelle: kleinere Aenderungen eines Formgewichts loesen kein neues Rechnen aus. armeSenken_grad: so weit haengen die Arme aus der T-Haltung herab. halsAnteil: Anteil der Kopfdrehung, den der Hals traegt. blick_grad: Drehung der Augen bei vollem Blickwert. kopfAnteil: Anteil des Kopfes an der Hoehe, wenn die Datei keinen Kopfknochen nennt. kopfStreckung: Kopfhoehe je Abstand vom Kopfknochen zum Scheitel (der Knochen sitzt ueber dem Kinn).",
+    "hinweis": "Was der Zeichner von einer Figurdatei nimmt (VRM oder GLB); der Pruefer (daten/figur-grenzen.json) hat sie vorher angenommen. Die Zahlen hier sind die Grundwerte fuer einen schwachen oder unbekannten Rechner; rechner.stufen nennt, was ab wie viel Arbeitsspeicher stattdessen gilt (jedes Feld einer Stufe ersetzt den gleichnamigen Grundwert, es gilt die hoechste erreichte Stufe). punkteMax: Punkte aller Netzteile zusammen; ein Netzteil, das nicht mehr hineinpasst, laesst der Zeichner weg und sagt es, die Figur wird trotzdem gezeichnet. knotenMax, knochenMax: mehr liest der Zeichner nicht. formenMax: Formen je Netz. formpunkteMax: Punkte, die alle Formen aller Netzteile zusammen bewegen (je bewegtem Punkt haelt der Zeichner eine Stelle und drei Zahlen); eine Form, die nicht mehr hineinpasst, bleibt ohne Wirkung. ausdrueckeMax: Ausdruecke der Datei. texturKante_px: groessere Bilder werden beim Entpacken verkleinert. formSchwelle: kleinere Aenderungen eines Formgewichts loesen kein neues Rechnen aus. armeSenken_grad: so weit haengen die Arme aus der T-Haltung herab. halsAnteil: Anteil der Kopfdrehung, den der Hals traegt. blick_grad: Drehung der Augen bei vollem Blickwert. kopfAnteil: Anteil des Kopfes an der Hoehe, wenn die Datei keinen Kopfknochen nennt. kopfStreckung: Kopfhoehe je Abstand vom Kopfknochen zum Scheitel (der Knochen sitzt ueber dem Kinn).",
     "punkteMax": 600000,
     "knotenMax": 2048,
     "knochenMax": 256,
@@ -49,6 +49,13 @@
     "halsAnteil": 0.35,
     "blick_grad": 14,
     "kopfAnteil": 0.14,
-    "kopfStreckung": 1.25
+    "kopfStreckung": 1.25,
+    "rechner": {
+      "hinweis": "Je Stufe: ab_gb (Arbeitsspeicher, wie ihn die Umgebung nennt; ein Browser nennt hoechstens 8) und die Werte, die dann gelten.",
+      "stufen": [
+        { "ab_gb": 4, "punkteMax": 1200000, "formpunkteMax": 8000000, "knotenMax": 4096 },
+        { "ab_gb": 8, "punkteMax": 3000000, "formpunkteMax": 16000000, "knotenMax": 8192, "knochenMax": 1024, "texturKante_px": 4096 }
+      ]
+    }
   }
 }

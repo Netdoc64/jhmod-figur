@@ -31,7 +31,18 @@ export function erzeugeGeruest(modell, regeln) {
     const nr = knochen[name];
     if (nr === undefined) continue;
     const x = ruhe[nr][12];
-    arme.push([nr, qachse('z', (x >= 0 ? -1 : 1) * regeln.armeSenken_grad * RAD)]);
+    // Eine VRM-Figur steht in der T-Haltung. Eine Datei ohne VRM-Angaben steht, wie ihr Urheber sie gestellt hat:
+    // dort wird gemessen, wie weit der Arm schon haengt, und nur der Rest gesenkt.
+    let schon = 0;
+    if (modell.art === 'glb') {
+      const kind = knoten[nr].kinder[0];
+      if (kind === undefined) continue;
+      const dx = Math.abs(ruhe[kind][12] - ruhe[nr][12]);
+      const dy = ruhe[kind][13] - ruhe[nr][13];
+      schon = Math.atan2(-dy, dx) / RAD;
+    }
+    const grad = Math.max(0, regeln.armeSenken_grad - schon);
+    arme.push([nr, qachse('z', (x >= 0 ? -1 : 1) * grad * RAD)]);
   }
 
   function rechne(pose) {

@@ -36,8 +36,9 @@ Ein Text, der keine Figur ist, wird mit Grund abgewiesen. Er wird geprüft und n
 | Grenzen | [`daten/zeichner-grenzen.json`](daten/zeichner-grenzen.json) | alle Schwellen und Zeiten des Zeichners |
 | Beispielfigur | [`figuren/funke/`](figuren/funke/figur.json) | „Funke“, eigens für dieses Repo gezeichnet |
 | Figurformat | [`format/FIGUR.md`](format/FIGUR.md), [Schema](format/figur.schema.json), [Beispiele](format/figur-beispiele.json) | angepasste Figur (Werte auf einer Grundfigur) und was von einer Figurdatei verlangt wird |
-| Prüfer | [`pruefer/`](pruefer/figur-pruefen.mjs) | prüft angepasste Figuren und Figurdateien im Format VRM; reine Datenprüfung |
-| Grenzen der Figuren | [`daten/figur-grenzen.json`](daten/figur-grenzen.json) | Regler, Formen, Farben, Grenzen und Rechte-Tafel für VRM |
+| Prüfer | [`pruefer/`](pruefer/figur-pruefen.mjs) | prüft angepasste Figuren und Figurdateien (VRM und GLB); reine Datenprüfung |
+| Grenzen der Figuren | [`daten/figur-grenzen.json`](daten/figur-grenzen.json) | Regler, Formen, Farben, Schwellen und Rechte-Tafeln für VRM und GLB |
+| Knochennamen | [`daten/knochen-namen.json`](daten/knochen-namen.json) | woran der Leser in einer GLB Kopf, Hals, Augen und Arme erkennt |
 
 ## Wer was tut
 
@@ -97,7 +98,7 @@ freigeben ist Sache des Hosts und eines Menschen.
 | Zeichner: Ablauf, WebGPU, Ersatzbild 2D | fertig, mit Tests; auf der Testseite angesehen |
 | Zeichner: WebGL2 als Zwischenstufe | **nicht gebaut**; ohne WebGPU kommt gleich das Ersatzbild |
 | Figur | nur Kopf und Schultern der Beispielfigur; Körper und Detailstufen folgen |
-| Figurformat und Prüfer | fertig, mit Tests: angepasste Figur; VRM wird geprüft (Größe, Bilder, Adressen, Programme, Rechte) |
+| Figurformat und Prüfer | fertig, mit Tests: angepasste Figur; VRM und GLB werden geprüft (Adressen, Programme, Erweiterungen, Rechte; Größen über einer Schwelle nur als Hinweis) |
 | Zeichner: Figurdatei (VRM) | [`zeichner/vrm/`](zeichner/vrm/laden.mjs): erst der Prüfer, dann der Leser, dann WebGPU. Netze mit Haut, Formen für die Mimik, Farbe und Bild je Stoff, Kopf, Blick und hängende Arme; die 52 Gesichtswerte gehen direkt auf gleichnamige Formen oder über einen Ersatz auf die Mundformen und Lider der Datei ([Tafel](daten/vrm-ausdruecke.json)). Mit Tests; auf der Testseite mit einer im Code erzeugten Prüffigur angesehen (`?vrm=1`, `?vrm=0`), **nicht** mit einer Datei aus einem Zeichenprogramm. **Nicht gebaut:** Körperbewegungen und Gesten am Körper, Federknochen (Haare, Kleidung), Umrisslinien und die übrigen Stoff-Angaben, Detailstufen, ein Ersatzbild in 2D der Datei (ohne WebGPU erscheint die mitgelieferte Figur) ([Liste](format/FIGUR.md#was-der-zeichner-für-figurdateien-nicht-tut)) |
 | Lippenbild | kommt vom Host; die Testseite schätzt nur |
 | Messung | Bildzeit je Bild wird gemeldet; Grafikspeicher und Strom sind nicht gemessen |
