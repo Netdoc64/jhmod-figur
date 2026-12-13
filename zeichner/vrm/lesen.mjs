@@ -147,6 +147,7 @@ function lese(bytes, grenzen) {
 
   // ── Netze ────────────────────────────────────────────────────────────────────────────────────────────────────
   let punkteGesamt = 0;
+  let formpunkteGesamt = 0; // bewegte Punkte aller Formen aller Netzteile zusammen
   const netze = liste(gltf.meshes).map((netz) => {
     const namen = liste(netz?.extras?.targetNames);
     const stuecke = [];
@@ -174,6 +175,9 @@ function lese(bytes, grenzen) {
         if (d.length !== punkte.length) nein('Eine Form passt nicht zu ihrem Netz.');
         const stellen = [];
         for (let i = 0; i < n; i++) if (d[i * 3] !== 0 || d[i * 3 + 1] !== 0 || d[i * 3 + 2] !== 0) stellen.push(i);
+        // Je Netz sind Punkte und Formen begrenzt, ihr Produkt ueber alle Netzteile nicht: hier die Summe.
+        formpunkteGesamt += stellen.length;
+        if (!(formpunkteGesamt <= grenzen.formpunkteMax)) nein('Die Formen der Figur bewegen zusammen zu viele Punkte.');
         const delta = new Float32Array(stellen.length * 3);
         stellen.forEach((p, k) => delta.set(d.subarray(p * 3, p * 3 + 3), k * 3));
         return { stellen: Uint32Array.from(stellen), delta };
