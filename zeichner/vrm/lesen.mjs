@@ -56,12 +56,6 @@ export function knochenName(name, tafel) {
 }
 
 /**
- * Liest die Datei. `grenzen` ist der Abschnitt `vrm` aus daten/zeichner-grenzen.json (fuer diesen Rechner: siehe
- * `grenzenFuerRechner` in laden.mjs). `knochenNamen` ist daten/knochen-namen.json; ohne sie findet der Leser in einer
- * Datei ohne VRM-Angaben keine Knochen, und die Figur steht still.
- * Liefert `{ modell }` oder `{ fehler }`. `modell.hinweise` nennt, was fuer diesen Rechner weggelassen wurde.
- */
-/**
  * Duennt ein Netzteil auf hoechstens `ziel` Punkte aus: Punkte, die in dieselbe Zelle eines Gitters fallen, werden zu
  * einem (dem ersten der Zelle), Dreiecke ohne Flaeche fallen weg. Die Zellgroesse wird gesucht, bis die Zahl passt.
  * Punkte am selben Ort, die an verschiedenen Stellen des Bildes liegen (Naht der Textur), bleiben getrennt: sonst
@@ -125,6 +119,12 @@ function nimm(feld, breite, behalten) {
   return aus;
 }
 
+/**
+ * Liest die Datei. `grenzen` ist der Abschnitt `vrm` aus daten/zeichner-grenzen.json (fuer diesen Rechner: siehe
+ * `grenzenFuerRechner` in laden.mjs). `knochenNamen` ist daten/knochen-namen.json; ohne sie findet der Leser in einer
+ * Datei ohne VRM-Angaben keine Knochen, und die Figur steht still.
+ * Liefert `{ modell }` oder `{ fehler }`. `modell.hinweise` nennt, was fuer diesen Rechner ausgeduennt oder weggelassen wurde.
+ */
 export function leseVrm(bytes, grenzen, { knochenNamen = null } = {}) {
   try {
     return { modell: lese(bytes, grenzen, knochenNamen) };

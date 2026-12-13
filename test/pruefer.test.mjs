@@ -198,6 +198,20 @@ test('VRM: eine Riesentextur wird angenommen und genannt (PNG, JPEG, zu viele, z
   // Wer die Schwelle wieder abweisen lassen will, nimmt den Code aus der Liste: dann ist es ein Befund.
   assert.deepEqual(codes(mitBild(png(max * 4, 64), 'image/png', streng())), ['textur']);
   assert.deepEqual(mitBild(png(max, max), 'image/png').befunde, [], 'genau an der Grenze geht');
+  // Die eine Bildgrenze, die immer abweist: wenige Bytes duerfen kein Bild nennen, das beim Entpacken den Speicher fuellt.
+  const fest = grenzen.vrm.bildFest;
+  assert.ok(grenzen.vrm.nurHinweis.includes('textur') && fest.kante_px > max);
+  assert.ok(mitBild(png(fest.kante_px, 16), 'image/png').ok, 'genau an der festen Kante geht');
+  for (const bild of [png(fest.kante_px + 1, 16), jpeg(16, 65535), png(65535, 65535)]) {
+    b = mitBild(bild, bild[0] === 0xff ? 'image/jpeg' : 'image/png');
+    assert.equal(b.ok, false);
+    assert.deepEqual(codes(b), ['groesse']);
+    assert.match(b.befunde[0].text, /entpackt der Zeichner nicht/);
+  }
+  // Bildpunkte je Bild: Kanten unter der Grenze, die Flaeche darueber.
+  const eng = { ...grenzen, vrm: { ...grenzen.vrm, bildFest: { kante_px: fest.kante_px, bildpunkte: 1000 } } };
+  assert.deepEqual(codes(mitBild(png(40, 40), 'image/png', eng)), ['groesse']);
+  assert.ok(mitBild(png(25, 40), 'image/png', eng).ok);
   assert.deepEqual(mitBild(jpeg(512, 256), 'image/jpeg').befunde, []);
   assert.deepEqual(codes(mitBild(jpeg(64, 64), 'image/png')), ['dateiart'], 'Inhalt und angegebene Art passen nicht');
   assert.deepEqual(codes(mitBild(new Uint8Array(40), 'image/png')), ['dateiart']);
