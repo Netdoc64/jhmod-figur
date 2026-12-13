@@ -11,5 +11,6 @@ Die KI schaltet die Figur nicht ein und nicht aus und ändert keine Lautstärke.
 Modul sprechen. Eine Abweisung ist normal, wenn der Stand nicht freigegeben ist; dann sagt `next`, was zu tun ist.
 
 ## Mensch
-Figur und Stimme ein- und ausschalten und die Lautstärke gehören dem Menschen in der Ansicht des Moduls. Fehlt etwas
+Figur und Stimme ein- und ausschalten, die Lautstärke und das Anpassen der Figur (Gesichtsform, Haare, Kleidung, Farben,
+Körperbau, Speichern, Weitergeben) gehören dem Menschen in der Ansicht des Moduls. Fehlt etwas
 zum Sprechen, sagt die KI dem Menschen, was fehlt, und dass er es am Host nachlädt. Sie versucht keinen anderen Weg.

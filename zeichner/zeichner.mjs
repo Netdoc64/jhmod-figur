@@ -57,7 +57,7 @@ export async function starteZeichner({
     flaeche = neueFlaeche();
     flaeche.width = groesse[0];
     flaeche.height = groesse[1];
-    maler = erzeugeFlach(flaeche, figur, koerper);
+    maler = erzeugeFlach(flaeche, figur, koerper, grenzen);
     if (!maler) {
       melde({ art: 'stand', zustand: 'fehler', grund: 'keine Zeichenflaeche' });
       return;
@@ -67,7 +67,7 @@ export async function starteZeichner({
   }
 
   if (nur !== 'flach') {
-    const raum = await erzeugeRaum(flaeche, figur, koerper, gpu, uhr);
+    const raum = await erzeugeRaum(flaeche, figur, koerper, gpu, uhr, grenzen);
     if (raum.fehler) {
       ersatz(raum.fehler);
     } else {
@@ -78,7 +78,7 @@ export async function starteZeichner({
       });
     }
   } else {
-    maler = erzeugeFlach(flaeche, figur, koerper);
+    maler = erzeugeFlach(flaeche, figur, koerper, grenzen);
     melde(maler ? { art: 'stand', zustand: 'ersatz', grund: 'Ersatzbild gewaehlt' } : { art: 'stand', zustand: 'fehler', grund: 'keine Zeichenflaeche' });
   }
 

@@ -4,7 +4,7 @@ import { starteZeichner } from '../zeichner.mjs';
 import { NAMEN, probeBilder } from './probe.mjs';
 
 const lies = async (pfad) => (await fetch(new URL(pfad, import.meta.url))).json();
-const [figur, stimmungen, grenzen, gesichtswerte, koerper, kamera, detailstufen] = await Promise.all([
+const [grundfigur, stimmungen, grenzen, gesichtswerte, koerper, kamera, detailstufen] = await Promise.all([
   lies('../../figuren/funke/figur.json'),
   lies('../../daten/stimmungen.json'),
   lies('../../daten/zeichner-grenzen.json'),
@@ -13,6 +13,19 @@ const [figur, stimmungen, grenzen, gesichtswerte, koerper, kamera, detailstufen]
   lies('../../daten/kamera.json'),
   lies('../../daten/detailstufen.json'),
 ]);
+
+// Mit ?figur=0 (oder 1, …) zeigt die Seite eine angepasste Figur aus format/figur-beispiele.json statt der Grundfigur.
+let figur = grundfigur;
+const wahl = new URLSearchParams(location.search).get('figur');
+if (wahl !== null) {
+  const [{ pruefeWerte, anwenden }, figurGrenzen, beispiele] = await Promise.all([
+    import('../../pruefer/werte.mjs'),
+    lies('../../daten/figur-grenzen.json'),
+    lies('../../format/figur-beispiele.json'),
+  ]);
+  const befund = pruefeWerte(beispiele.gueltig[Number(wahl)] ?? null, figurGrenzen);
+  if (befund.ok) figur = anwenden(grundfigur, befund.figur, figurGrenzen);
+}
 
 const $ = (id) => document.getElementById(id);
 const rahmen = $('rahmen');

@@ -2,12 +2,13 @@
 // und Haenden; das Gesicht liegt als Zeichnung auf dem Kopf. Keine Texturen, keine Modelle, kein Netz. Nimmt
 // dieselbe Gesichtsform (gesicht.mjs) und dieselben Gelenkpunkte (koerper.mjs) wie das Ersatzbild.
 
-import { MASSE, farbe, gesichtsform } from './gesicht.mjs';
+import { MASSE, farbe, formFuer, gesichtsform, masseFuer } from './gesicht.mjs';
 import { koerperform, ruhelage } from './koerper.mjs';
 
-const FELDER = 148; // Zahlen im Uniform-Block, je 4 Byte
+const FELDER = 160; // Zahlen im Uniform-Block, je 4 Byte
 
-export const WGSL = /* wgsl */ `
+/** Das Zeichenprogramm fuer eine Figur mit den Massen `M` (aus `masseFuer`). */
+export const wgsl = (M) => /* wgsl */ `
 struct U {
   bild: vec4f,      // Breite, Hoehe, Zeit, Kiefer
   kamera: vec4f,    // Bildmitte y, halbe Bildhoehe, Abstand des Auges, Boden y
@@ -46,6 +47,9 @@ struct U {
   zunge: vec4f,
   ring: vec4f,
   kleid: vec4f,
+  haare: vec4f,     // Farbe; a = 1, wenn die Figur Haare hat
+  form: vec4f,      // Haare: ansatz, seite, oben; frei
+  form2: vec4f,     // Kleidung: 1, wenn sie einen Schnitt hat; ausschnitt, spitz, kragen
 };
 
 @group(0) @binding(0) var<uniform> u: U;
@@ -64,13 +68,14 @@ fn vs(@builtin(vertex_index) i: u32) -> VAus {
   return a;
 }
 
-const NACKEN = ${MASSE.nacken};
-const AUGE = vec2f(${MASSE.augeX}, ${MASSE.augeY});
-const AUGE_R = vec2f(${MASSE.augeR[0]}, ${MASSE.augeR[1]});
-const IRIS = ${MASSE.iris};
-const BRAUE = vec4f(${MASSE.braueInnen}, ${MASSE.braueAussen}, ${MASSE.braueY}, ${MASSE.braueDick});
-const KOPF_R = vec3f(${MASSE.kopf[0]}, ${MASSE.kopf[1]}, ${MASSE.kopf[2]});
-const RING = vec2f(${MASSE.ringY}, ${MASSE.ringR});
+const NACKEN = ${M.nacken};
+const AUGE = vec2f(${M.augeX}, ${M.augeY});
+const AUGE_R = vec2f(${M.augeR[0]}, ${M.augeR[1]});
+const IRIS = ${M.iris};
+const BRAUE = vec4f(${M.braueInnen}, ${M.braueAussen}, ${M.braueY}, ${M.braueDick});
+const KOPF_R = vec3f(${M.kopf[0]}, ${M.kopf[1]}, ${M.kopf[2]});
+const RING = vec2f(${M.ringY}, ${M.ringR});
+const HALS_R = ${M.halsR};
 
 // Punkt aus dem Raum in den Raum des Kopfes (Ursprung in der Kopfmitte).
 fn kopfraum(p: vec3f) -> vec3f {
@@ -107,6 +112,8 @@ fn kopfAbstand(q: vec3f) -> f32 {
   // Das Kinn sinkt mit dem Kiefer: unterhalb der Mundhoehe wird der Kopf laenger.
   let tief = max(0.0, -(p.y + 0.2));
   p.y = p.y + tief * u.bild.w * 0.07;
+  // Hochstehende Haare: der Kopf wird nach oben hoeher.
+  p.y = p.y / (1.0 + step(0.0, p.y) * u.form.z * 0.6 * u.haare.a);
   return ellipsoid(p, KOPF_R);
 }
 
@@ -154,7 +161,16 @@ fn strecke(p: vec2f, a: vec2f, b: vec2f) -> f32 {
 // Farbe der Haut mit dem aufgezeichneten Gesicht an der Stelle q (Raum des Kopfes). px: Groesse eines Bildpunkts.
 fn gesicht(q: vec3f, px: f32) -> vec3f {
   var farbe = u.haut.rgb;
-  if (q.z <= 0.0) { return farbe; }
+  let vorn = q.z > 0.0;
+  if (u.haare.a > 0.5) {
+    // Haare: vorn alles ueber dem Haaransatz, der zur Seite abfaellt; hinten alles bis zur Laenge der Haare.
+    let x = clamp(abs(q.x) / KOPF_R.x, 0.0, 1.0);
+    let seite = max(u.form.y, AUGE.y + 0.07);
+    let ansatz = u.form.x - (u.form.x - seite) * x * x;
+    let grenze = select(u.form.y, ansatz, vorn);
+    farbe = mix(farbe, u.haare.rgb, smoothstep(-px, px, q.y - grenze));
+  }
+  if (!vorn) { return farbe; }
   let f = q.xy;
 
   for (var i = 0; i < 2; i++) {
@@ -221,7 +237,17 @@ fn licht(p: vec3f, strahl: vec3f, px: f32) -> vec3f {
   let e = p.xy - u.brust.xy - vec2f(0.0, u.mass.w);
   let zeichen = abs(length(e) - u.zier.x) - u.zier.y;
   let k = mix(u.kleid.rgb, u.ring.rgb, (1.0 - smoothstep(-px, px, zeichen)) * step(u.brust.z, p.z) * u.nacken.w);
-  f = mix(k, f, smoothstep(-0.02, 0.02, kleid - haut));
+  var stoff = smoothstep(-0.02, 0.02, kleid - haut);
+  if (u.form2.x > 0.5) {
+    // Schnitt der Kleidung: vorn der Ausschnitt in Hautfarbe (rund bis spitz), am Hals der Kragen.
+    let oben = u.guertel.y + u.guertelR.y;
+    let x = clamp(abs(p.x - u.halsU.x) / (HALS_R * 1.6), 0.0, 1.0);
+    let bogen = mix(sqrt(1.0 - x * x), 1.0 - x, u.form2.z);
+    let offen = smoothstep(-px, px, p.y - (oben - u.form2.y * bogen)) * step(u.brust.z, p.z) * step(x, 0.999);
+    let kragen = (1.0 - smoothstep(-px, px, p.y - (oben + u.form2.w))) * step(0.001, u.form2.w) * step(abs(p.x - u.halsU.x), HALS_R * 1.4) * step(oben - 0.3, p.y);
+    stoff = max(stoff, offen) * (1.0 - kragen);
+  }
+  f = mix(k, f, stoff);
   return f * (0.5 + 0.62 * hell) + u.ring.rgb * rand * 0.35;
 }
 
@@ -283,11 +309,14 @@ fn fs(a: VAus) -> @location(0) vec4f {
 }
 `;
 
+/** Das Zeichenprogramm der Grundfigur. */
+export const WGSL = wgsl(MASSE);
+
 /**
  * Erzeugt den Zeichner im Raum auf `flaeche`. Liefert `{ fehler }`, wenn WebGPU hier nicht geht; der Aufrufer
  * nimmt dann das Ersatzbild. `koerper`: daten/koerper.json, `uhr`: Zeit in Millisekunden fuer die Messung.
  */
-export async function erzeugeRaum(flaeche, figur, koerper, gpu = globalThis.navigator?.gpu, uhr = () => globalThis.performance.now()) {
+export async function erzeugeRaum(flaeche, figur, koerper, gpu = globalThis.navigator?.gpu, uhr = () => globalThis.performance.now(), grenzen = null) {
   if (!gpu) return { fehler: 'kein WebGPU' };
   let adapter;
   try {
@@ -302,6 +331,10 @@ export async function erzeugeRaum(flaeche, figur, koerper, gpu = globalThis.navi
   } catch {
     return { fehler: 'Grafikeinheit lehnt ab' };
   }
+  // Masse und Formen der Figur: eine angepasste Figur aendert sie in den Grenzen des Zeichners.
+  const M = masseFuer(figur, grenzen?.figur?.masseAnteil);
+  const haare = figur.farben.haare ? formFuer(figur.haare, grenzen?.figur?.haare) : null;
+  const schnitt = figur.farben.kleidung ? formFuer(figur.kleidung, grenzen?.figur?.kleidung) : null;
   const kontext = flaeche.getContext('webgpu');
   if (!kontext) {
     geraet.destroy();
@@ -310,7 +343,7 @@ export async function erzeugeRaum(flaeche, figur, koerper, gpu = globalThis.navi
   const format = gpu.getPreferredCanvasFormat();
   kontext.configure({ device: geraet, format, alphaMode: 'premultiplied' });
 
-  const modul = geraet.createShaderModule({ code: WGSL });
+  const modul = geraet.createShaderModule({ code: wgsl(M) });
   const info = await modul.getCompilationInfo();
   const fehler = info.messages.find((m) => m.type === 'error');
   if (fehler) {
@@ -335,6 +368,11 @@ export async function erzeugeRaum(flaeche, figur, koerper, gpu = globalThis.navi
   namen.forEach((n, i) => zahlen.set([...farbe(figur.farben[n]), 1], 112 + i * 4));
   // Ohne eigene Farbe traegt die Figur ihr Kleid in der Farbe der Haut.
   zahlen.set([...farbe(figur.farben.kleidung ?? figur.farben.haut), 1], 144);
+  if (haare) {
+    zahlen.set([...farbe(figur.farben.haare), 1], 148);
+    zahlen.set([haare.ansatz, haare.seite, haare.oben, 0], 152);
+  }
+  if (schnitt) zahlen.set([1, schnitt.ausschnitt, schnitt.spitz, schnitt.kragen], 156);
   const m = koerper.masse;
   const form = {};
   const leib = {};
@@ -345,7 +383,7 @@ export async function erzeugeRaum(flaeche, figur, koerper, gpu = globalThis.navi
   /** `detail`: `{ schritte, fein }` der Detailstufe. */
   function zeichne(pose, zeit_s, detail = { schritte: 56, fein: 1 }) {
     const g = gesichtsform(pose.werte, form);
-    const k = koerperform(pose.koerper ?? ruhe, pose.kopf, koerper, MASSE, leib);
+    const k = koerperform(pose.koerper ?? ruhe, pose.kopf, koerper, M, leib);
     const kam = pose.kamera ?? { mitteY: 0, halb: 1.445, abstand: 4.2 };
     zahlen.set([flaeche.width, flaeche.height, zeit_s, g.kiefer], 0);
     zahlen.set([kam.mitteY, kam.halb, kam.abstand, m.boden_y], 4);
@@ -363,7 +401,7 @@ export async function erzeugeRaum(flaeche, figur, koerper, gpu = globalThis.navi
     zahlen.set(k.huefte, 60);
     zahlen.set(k.schweif, 64);
     zahlen.set(k.guertel, 68);
-    zahlen.set([MASSE.schulter[0], MASSE.schulter[1], MASSE.schulter[2], 0], 72);
+    zahlen.set([M.schulter[0], M.schulter[1], M.schulter[2], 0], 72);
     k.arme.forEach((arm, i) => {
       zahlen.set(arm.schulter, 76 + i * 12);
       zahlen.set(arm.ellbogen, 80 + i * 12);

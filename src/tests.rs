@@ -241,4 +241,243 @@ fn jede_ansicht_bleibt_im_wortschatz_des_vertrags() {
         pruefe(e, &vertrag);
     }
     assert!(m.ansicht().json().len() < 8000, "die Ansicht bleibt klein");
+    // Auch mit offenem Bereich Anpassen und offener Weitergabe.
+    m.ereignis(Ereignis::Knopf { id: "anpassen".into() });
+    m.ereignis(Ereignis::Knopf { id: "weitergabe".into() });
+    m.ereignis(formular_ab("sichern", "speichern", json!({ "titel": "Probe" })));
+    let a = m.ansicht().wert();
+    for e in a["leiste"].as_array().unwrap().iter().chain(a["inhalt"].as_array().unwrap()) {
+        pruefe(e, &vertrag);
+    }
+    let groesse = m.ansicht().json().len();
+    assert!(groesse < 24_000, "auch offen bleibt die Ansicht weit unter der Grenze des Vertrags: {groesse}");
+    let text_max = vertrag["grenzen"]["ansicht"]["textMax"].as_u64().unwrap() as usize;
+    assert!(m.entwurf.to_string().len() < text_max, "eine Figur passt als Text in ein Feld");
+}
+
+// ── Anpassen ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/// Modul mit eingeschalteter Figur und offenem Bereich Anpassen.
+fn angepasst() -> Figur {
+    speicher::ersatz_leeren();
+    host(true, "bereit");
+    let mut m = Figur::default();
+    m.ereignis(Ereignis::Start);
+    schirm(&mut m, 8);
+    m.ereignis(Ereignis::Knopf { id: "anpassen".into() });
+    m
+}
+
+fn formular_ab(id: &str, knopf: &str, werte: Value) -> Ereignis {
+    Ereignis::aus_json(json!({ "art": "formular", "id": id, "knopf": knopf, "werte": werte }))
+}
+
+fn eingabe(m: &mut Figur, id: &str, wert: Value) {
+    m.ereignis(Ereignis::Eingabe { id: id.into(), wert });
+}
+
+/// Sucht ein Element mit dieser `id` in der ganzen Ansicht.
+fn element(v: &Value, id: &str) -> Option<Value> {
+    match v {
+        Value::Object(o) if o.get("id").and_then(Value::as_str) == Some(id) && o.contains_key("art") => Some(v.clone()),
+        Value::Object(o) => o.values().find_map(|x| element(x, id)),
+        Value::Array(a) => a.iter().find_map(|x| element(x, id)),
+        _ => None,
+    }
+}
+
+#[test]
+fn pruefung_urteilt_wie_der_pruefer_ueber_die_gemeinsamen_beispiele() {
+    let g = anpassen::Grenzen::default();
+    let beispiele: Value = include_str!("../format/figur-beispiele.json").parse().unwrap();
+    for f in beispiele["gueltig"].as_array().unwrap() {
+        let geprueft = g.pruefe(f).unwrap_or_else(|b| panic!("{}: {b:?}", f["id"]));
+        assert_eq!(geprueft["id"], f["id"]);
+        assert_eq!(
+            g.pruefe_text(&geprueft.to_string()).unwrap(),
+            geprueft,
+            "was die Pruefung liefert, nimmt sie wieder an"
+        );
+    }
+    let ungueltig = beispiele["ungueltig"].as_array().unwrap();
+    assert!(ungueltig.len() >= 12);
+    for fall in ungueltig {
+        let code = fall["code"].as_str().unwrap();
+        let befunde = g.pruefe(&fall["figur"]).expect_err(code);
+        assert!(befunde.iter().any(|b| b.code == code), "{code}: gemeldet wurde {befunde:?}");
+        assert!(befunde.iter().all(|b| b.text.chars().count() > 10));
+    }
+    assert_eq!(g.pruefe_text("{\"format\":").unwrap_err()[0].code, "kaputt");
+    assert_eq!(g.pruefe_text("[]").unwrap_err()[0].code, "kaputt");
+    assert_eq!(g.pruefe_text(&" ".repeat(100_000)).unwrap_err()[0].code, "groesse");
+}
+
+#[test]
+fn regler_formen_und_farben_stehen_in_der_ansicht_und_stellen_den_entwurf() {
+    let mut m = angepasst();
+    let a = m.ansicht().wert();
+    let g: Value = include_str!("../daten/figur-grenzen.json").parse().unwrap();
+    for name in g["werte"]["regler"].as_object().unwrap().keys() {
+        let e = element(&a, &format!("r:{name}")).unwrap_or_else(|| panic!("Regler {name} fehlt"));
+        assert_eq!(e["wert"], json!("0"), "{name} steht auf der Grundfigur");
+        assert_eq!(e["optionen"].as_array().unwrap().len(), g["werte"]["stufen"].as_array().unwrap().len());
+        assert!(!e.to_string().contains('{') || !e.to_string().contains("{niedrig}"));
+    }
+    for name in g["werte"]["farben"].as_object().unwrap().keys() {
+        assert_eq!(element(&a, &format!("f:{name}")).unwrap()["wert"], json!(""), "{name}: wie die Grundfigur");
+    }
+    assert_eq!(element(&a, "haare").unwrap()["wert"], json!("keine"));
+    assert_eq!(element(&a, "zurueck").unwrap()["aus"], json!(true), "nichts geaendert: nichts zurueckzusetzen");
+
+    eingabe(&mut m, "r:gesicht_breite", json!("0.5"));
+    eingabe(&mut m, "haare", json!("kurz"));
+    eingabe(&mut m, "kleidung", json!("shirt"));
+    eingabe(&mut m, "f:haare", json!("#a8482c"));
+    assert_eq!(m.entwurf["regler"], json!({ "gesicht_breite": 0.5 }));
+    assert_eq!(m.entwurf["haare"], json!("kurz"));
+    assert_eq!(m.entwurf["farben"], json!({ "haare": "#a8482c" }));
+    let a = m.ansicht().wert();
+    assert_eq!(element(&a, "r:gesicht_breite").unwrap()["wert"], json!("0.5"));
+    assert_eq!(element(&a, "f:haare").unwrap()["wert"], json!("#a8482c"));
+    assert_eq!(element(&a, "zurueck").unwrap()["aus"], json!(false));
+
+    // Unsinn aendert nichts: unbekannter Regler, Wert ausserhalb, unbekannte Form, keine Farbe, Adresse.
+    let vorher = m.entwurf.clone();
+    eingabe(&mut m, "r:fluegel", json!("1"));
+    eingabe(&mut m, "r:gesicht_breite", json!("7"));
+    eingabe(&mut m, "r:gesicht_breite", json!("breit"));
+    eingabe(&mut m, "haare", json!("flammen"));
+    eingabe(&mut m, "f:haare", json!("rot"));
+    eingabe(&mut m, "f:zahn", json!("#000000"));
+    eingabe(&mut m, "f:haut", json!(["#000000"]));
+    assert_eq!(m.entwurf, vorher);
+
+    eingabe(&mut m, "f:haare", json!(""));
+    assert_eq!(m.entwurf["farben"], json!({}), "leer heisst: wie die Grundfigur");
+    eingabe(&mut m, "r:gesicht_breite", json!("0"));
+    assert_eq!(m.entwurf["regler"], json!({}));
+    m.ereignis(Ereignis::Knopf { id: "zurueck".into() });
+    assert!(!anpassen::aendert(&m.entwurf));
+}
+
+#[test]
+fn als_zusatz_speichern_legt_im_speicher_ab_und_gilt_nach_dem_neustart() {
+    let mut m = angepasst();
+    eingabe(&mut m, "r:schultern", json!("1"));
+    eingabe(&mut m, "f:ring", json!("#f2c14e"));
+    m.ereignis(formular_ab("sichern", "speichern", json!({ "titel": "Große Schultern" })));
+    assert!(m.ansicht().json().contains("ist gespeichert und gilt jetzt"));
+    let ablage: Value = speicher::lesen(ABLAGE).unwrap().expect("im Speicher des Moduls").parse().unwrap();
+    assert_eq!(ablage["aktiv"], json!("grosse_schultern"));
+    assert_eq!(ablage["figuren"][0]["regler"], json!({ "schultern": 1.0 }));
+    assert_eq!(ablage["figuren"][0]["titel"], json!("Große Schultern"));
+
+    // Neustart: dieselbe Figur gilt wieder.
+    let mut neu = Figur::default();
+    neu.ereignis(Ereignis::Start);
+    schirm(&mut neu, 8);
+    neu.ereignis(Ereignis::Knopf { id: "anpassen".into() });
+    assert_eq!(neu.aktiv.as_deref(), Some("grosse_schultern"));
+    assert_eq!(neu.entwurf["farben"], json!({ "ring": "#f2c14e" }));
+    let a = neu.ansicht().wert();
+    assert_eq!(element(&a, "wahl").unwrap()["wert"], json!("grosse_schultern"));
+    assert_eq!(element(&a, "r:schultern").unwrap()["wert"], json!("1"));
+    assert!(element(&a, "loeschen").unwrap()["nachfrage"].as_str().unwrap().contains("Große Schultern"));
+
+    // Derselbe Name ersetzt, ein anderer kommt dazu; die Grundfigur laesst sich wieder waehlen.
+    eingabe(&mut neu, "haare", json!("lang"));
+    neu.ereignis(formular_ab("sichern", "speichern", json!({ "titel": "Große Schultern" })));
+    assert_eq!(neu.gespeichert.len(), 1);
+    neu.ereignis(formular_ab("sichern", "speichern", json!({ "titel": "Zweite" })));
+    assert_eq!(neu.gespeichert.len(), 2);
+    eingabe(&mut neu, "wahl", json!(""));
+    assert_eq!(neu.aktiv, None);
+    assert!(!anpassen::aendert(&neu.entwurf));
+    eingabe(&mut neu, "wahl", json!("zweite"));
+    assert_eq!(neu.entwurf["haare"], json!("lang"));
+    neu.ereignis(Ereignis::Knopf { id: "loeschen".into() });
+    assert_eq!(neu.gespeichert.len(), 1);
+    let ablage: Value = speicher::lesen(ABLAGE).unwrap().unwrap().parse().unwrap();
+    assert_eq!(ablage["aktiv"], Value::Null);
+    assert_eq!(ablage["figuren"].as_array().unwrap().len(), 1);
+
+    // Ein Name ohne Inhalt oder mit Adresse wird nicht gespeichert und sagt warum.
+    for titel in ["", "   ", "www.beispiel.example"] {
+        neu.ereignis(formular_ab("sichern", "speichern", json!({ "titel": titel })));
+        assert!(neu.ansicht().json().contains("Nicht gespeichert"), "{titel:?}");
+        assert_eq!(neu.gespeichert.len(), 1);
+    }
+}
+
+#[test]
+fn eine_gespeicherte_figur_nimmt_ein_zweiter_rechner_als_text_an() {
+    let mut erster = angepasst();
+    eingabe(&mut erster, "r:augen_groesse", json!("-0.5"));
+    eingabe(&mut erster, "kleidung", json!("hoch"));
+    erster.ereignis(formular_ab("sichern", "speichern", json!({ "titel": "Kleine Augen" })));
+    erster.ereignis(Ereignis::Knopf { id: "weitergabe".into() });
+    let feld = element(&erster.ansicht().wert(), "weitergabe").unwrap();
+    let form = feld["kinder"].as_array().unwrap().iter().find(|e| e["art"] == "formular").unwrap().clone();
+    let text = form["felder"][0]["wert"].as_str().unwrap().to_string();
+    assert_eq!(form["felder"][0]["typ"], json!("bereich"));
+
+    // Zweiter Rechner: leerer Speicher, der Text wird eingefuegt.
+    let mut zweiter = angepasst();
+    assert!(zweiter.gespeichert.is_empty());
+    zweiter.ereignis(formular_ab("weitergabe", "uebernehmen", json!({ "text": text })));
+    assert!(zweiter.ansicht().json().contains("ist übernommen und gilt jetzt"));
+    assert_eq!(zweiter.aktiv.as_deref(), Some("kleine_augen"));
+    assert_eq!(zweiter.entwurf, erster.entwurf);
+    assert!(speicher::lesen(ABLAGE).unwrap().unwrap().contains("kleine_augen"));
+
+    // Was keine Figur ist, wird mit Grund abgewiesen und aendert nichts.
+    let vorher = zweiter.entwurf.clone();
+    for (text, wort) in [
+        ("kein json", "kein lesbares JSON"),
+        ("{\"format\":\"jhmod-figur-werte\",\"fassung\":7}", "Erwartet wird das Format"),
+        (
+            &text.replace("\"kleidung\":\"hoch\"", "\"kleidung\":\"hoch\",\"modell\":\"figur.vrm\""),
+            "gibt es in diesem Format nicht",
+        ),
+        (&text.replace("Kleine Augen", "<script>x</script>"), "keinen Programmtext"),
+    ] {
+        zweiter.ereignis(formular_ab("weitergabe", "uebernehmen", json!({ "text": text })));
+        let a = zweiter.ansicht().json();
+        assert!(a.contains("Nicht übernommen") && a.contains(wort), "{wort}");
+        assert_eq!(zweiter.entwurf, vorher);
+        assert_eq!(zweiter.gespeichert.len(), 1);
+    }
+}
+
+#[test]
+fn ein_verdorbener_speicher_wird_nicht_uebernommen_und_die_zahl_der_figuren_ist_begrenzt() {
+    speicher::ersatz_leeren();
+    host(true, "bereit");
+    speicher::schreiben(ABLAGE, "{\"aktiv\":\"x\",\"figuren\":[{\"format\":\"anders\"},7,null]}").unwrap();
+    let mut m = Figur::default();
+    m.ereignis(Ereignis::Start);
+    assert!(m.gespeichert.is_empty());
+    assert_eq!(m.aktiv, None);
+    speicher::schreiben(ABLAGE, "kein json").unwrap();
+    m.ereignis(Ereignis::Start);
+    assert!(m.gespeichert.is_empty());
+
+    let max = m.grenzen.gespeichert_max();
+    assert!(max >= 4);
+    for i in 0..max + 2 {
+        m.ereignis(formular_ab("sichern", "speichern", json!({ "titel": format!("Figur {i}") })));
+    }
+    assert_eq!(m.gespeichert.len(), max);
+    m.ereignis(Ereignis::Knopf { id: "anpassen".into() });
+    assert!(m.ansicht().json().contains("Lösch eine, dann geht es weiter"));
+}
+
+#[test]
+fn kennung_aus_dem_namen() {
+    let g = anpassen::Grenzen::default();
+    assert_eq!(g.kennung("Große Schultern"), "grosse_schultern");
+    assert_eq!(g.kennung("  Ärger & Co. 2 "), "arger_co_2");
+    assert_eq!(g.kennung("123"), "figur_123");
+    assert!(g.kennung(&"x".repeat(80)).len() <= 32);
+    assert_eq!(g.kennung("über"), "uber");
 }
