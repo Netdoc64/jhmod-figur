@@ -62,7 +62,7 @@ test('Beispielfigur: alle Farben, die die Zeichner brauchen, als #rrggbb; Herkun
   }
   assert.deepEqual(farbe('#ff0080'), [1, 0, 128 / 255]);
   assert.deepEqual(farbe('rot'), [0.5, 0.5, 0.5]);
-  assert.match(figur.farben.kleid, /^#[0-9a-f]{6}$/, 'das Kleid der mitgelieferten Figur hat eine eigene Farbe');
+  assert.match(figur.farben.kleidung, /^#[0-9a-f]{6}$/, 'das Kleid der mitgelieferten Figur hat eine eigene Farbe');
   assert.ok(figur.herkunft && figur.lizenz && figur.alt);
 });
 

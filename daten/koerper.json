@@ -1,7 +1,7 @@
 {
   "format": "jhmod-figur-koerper",
   "fassung": 1,
-  "hinweis": "Koerper der gerechneten Figur: Masse, Ruhe- und Sprechbewegungen, Haltungen und der Anteil des Koerpers an den Gesten. Einheit: halbe Kopfhoehe = 1, Ursprung in der Kopfmitte, x im Bild nach rechts, y nach oben, z zum Betrachter. Haende stehen je Seite als [aussen, hoch, vor] von der eigenen Schulter aus; links und rechts sind die Seiten der Figur. Winkel in Grad: vor (nach vorn), seit (zur Schulter), dreh (um die Hochachse). Spuren einer Geste sind Stuetzstellen [Anteil 0 bis 1, drei Werte] und enden in der Ruhelage; ihre Dauer steht bei der Geste in stimmungen.json. Geaendert wird hier, nie im Code.",
+  "hinweis": "Koerper der gerechneten Figur: Masse, Ruhe- und Sprechbewegungen, Haltungen und der Anteil des Koerpers an den Gesten. Einheit: halbe Kopfhoehe = 1, Ursprung in der Kopfmitte, x im Bild nach rechts, y nach oben, z zum Betrachter. Haende stehen je Seite als [aussen, hoch, vor] von der eigenen Schulter aus; links und rechts sind die Seiten der Figur. Winkel in Grad: vor (nach vorn), seit (zur Schulter), dreh (um die Hochachse). Die Dicke des Halses und die Halbmesser des Schulterguertels gehoeren zu den Massen des Zeichners (zeichner/gesicht.mjs), weil die Regler einer angepassten Figur dort ansetzen; hals.oben steht vom Nacken aus, im gedrehten Kopf. Spuren einer Geste sind Stuetzstellen [Anteil 0 bis 1, drei Werte] und enden in der Ruhelage; ihre Dauer steht bei der Geste in stimmungen.json. Geaendert wird hier, nie im Code.",
   "herkunft": "Alle Bewegungen sind fuer dieses Repo als Zahlen geschrieben: keine Aufnahme, keine fremde Vorlage, kein Modell.",
   "lizenz": "MIT OR Apache-2.0",
   "masse": {
@@ -9,8 +9,8 @@
     "brust": { "ort": [0, -2.0, 0], "r": 0.8 },
     "schweif": { "ort": [0, -5.3, 0], "r": 0.12 },
     "flach": 0.72,
-    "guertel": { "ort": [0, -1.72, -0.03], "r": [1.12, 0.42, 0.5] },
-    "hals": { "unten": [0, -1.4, -0.03], "oben": [0, 0.28, -0.06], "r": 0.26 },
+    "guertel": { "ort": [0, -1.72, -0.03] },
+    "hals": { "unten": [0, -1.4, -0.03], "oben": [0, 0.28, -0.06] },
     "schulter": [0.98, -1.6, 0],
     "oberarm": 1.12,
     "unterarm": 1.02,

@@ -10,7 +10,7 @@ export function erzeugeFlach(flaeche, figur, koerper) {
   const ctx = flaeche.getContext('2d');
   if (!ctx) return null;
   const f = figur.farben;
-  const kleid = f.kleid ?? f.haut;
+  const kleid = f.kleidung ?? f.haut;
   const m = koerper.masse;
   const form = {};
   const leib = {};
@@ -67,7 +67,7 @@ export function erzeugeFlach(flaeche, figur, koerper) {
     const kam = pose.kamera ?? { mitteY: 0, halb: 1.445 };
     const s = hoehe / (2 * kam.halb); // Pixel je Einheit
     const g = gesichtsform(pose.werte, form);
-    const k = koerperform(pose.koerper ?? ruhe, pose.kopf, koerper, MASSE.nacken, leib);
+    const k = koerperform(pose.koerper ?? ruhe, pose.kopf, koerper, MASSE, leib);
     const rad = Math.PI / 180;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -102,7 +102,7 @@ export function erzeugeFlach(flaeche, figur, koerper) {
       glied(k.huefte, k.schweif, mehr);
       glied(k.brust, k.huefte, mehr);
       ctx.beginPath();
-      ctx.ellipse(k.guertel[0], k.guertel[1], m.guertel.r[0] + mehr, m.guertel.r[1] + mehr, 0, 0, Math.PI * 2);
+      ctx.ellipse(k.guertel[0], k.guertel[1], MASSE.schulter[0] + mehr, MASSE.schulter[1] + mehr, 0, 0, Math.PI * 2);
       ctx.fill();
     });
     // Abzeichen: Zierde, die nur aus der Naehe da ist.

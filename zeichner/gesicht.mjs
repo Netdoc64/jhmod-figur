@@ -22,6 +22,9 @@ export const MASSE = Object.freeze({
   mundY: -0.45,
   ringY: 1.24,
   ringR: 0.42,
+  // Dicke des Halses und die drei Halbmesser des Schulterguertels.
+  halsR: 0.26,
+  schulter: [1.15, 0.42, 0.5],
   // Drehpunkt des Kopfes unter der Kopfmitte. Der Koerper darunter steht in daten/koerper.json.
   nacken: 0.9,
 });

@@ -18,7 +18,7 @@ const gerade = { nick: 0, dreh: 0, neig: 0 };
 const nahe = (a, b, toleranz = 0.001) => assert.ok(Math.abs(a - b) <= toleranz, `${a} statt ${b}`);
 const weg = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const lage = (mehr = {}) => ({ haltung: 'ruhe', verringern: false, sprechen: 0, kiefer: 0, geste: null, ...mehr });
-const form = (haltung, kopf = gerade) => koerperform(haltung, kopf, koerper, MASSE.nacken, {});
+const form = (haltung, kopf = gerade) => koerperform(haltung, kopf, koerper, MASSE, {});
 
 /** Laesst den Koerper laufen und gibt jede Haltung an `sieh`. */
 function laufen(k, von, bis, was, sieh = () => {}, schritt = 16) {
@@ -48,6 +48,7 @@ test('Drehung: nick neigt nach vorn, neig zur Schulter, und nichts wird verzerrt
 test('Masse: der Koerper haengt am Kopf, steht ueber dem Boden und hat Herkunft und Lizenz', () => {
   const m = koerper.masse;
   assert.ok(koerper.herkunft && koerper.lizenz);
+  assert.ok(MASSE.halsR > 0 && MASSE.schulter.length === 3, 'Hals und Schulterguertel sind Masse des Zeichners');
   assert.ok(m.hals.unten[1] < -MASSE.nacken && m.brust.ort[1] < m.hals.unten[1] && m.huefte.ort[1] < m.brust.ort[1]);
   assert.ok(m.schweif.ort[1] < m.huefte.ort[1] && m.boden_y < m.schweif.ort[1] - m.schweif.r, 'der Schweif schwebt ueber dem Boden');
   assert.ok(m.flach > 0.3 && m.flach <= 1);

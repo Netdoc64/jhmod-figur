@@ -114,14 +114,16 @@ export function ruhelage(koerper) {
 
 /**
  * Gelenkpunkte im Raum aus der Haltung des Koerpers und der Kopfdrehung (`kopf`: nick, dreh, neig in Grad).
+ * `masse`: die Masse des Zeichners (gesicht.mjs) mit `nacken`, `halsR` und `schulter`.
  * Schreibt in `ziel` und gibt es zurueck, damit je Bild nichts neu angelegt wird. Punkte sind [x, y, z, Radius].
  * - `nacken`: Drehpunkt des Kopfes; `kopf`: neun Zahlen der Kopfdrehung (Zeilen); `kopfmitte`
  * - `halsUnten`, `halsOben`, `brust`, `huefte`, `schweif`, `guertel` (Mitte des Schulterguertels)
  * - `arme[i]`: `schulter`, `ellbogen`, `hand` je Seite
  * - `kasten`: [x0, y0, z0, x1, y1, z1], in dem die ganze Figur liegt
  */
-export function koerperform(haltung, kopf, koerper, nackenTief, ziel = {}) {
+export function koerperform(haltung, kopf, koerper, masse, ziel = {}) {
   const m = koerper.masse;
+  const nackenTief = masse.nacken;
   if (!ziel.kopf) {
     Object.assign(ziel, {
       kopf: new Float32Array(9), rumpf: new Float32Array(9), nacken: [0, 0, 0, 0], kopfmitte: [0, 0, 0, 0],
@@ -145,7 +147,7 @@ export function koerperform(haltung, kopf, koerper, nackenTief, ziel = {}) {
   ziel.huefte[0] = hx; ziel.huefte[1] = hy; ziel.huefte[2] = hz; ziel.huefte[3] = m.huefte.r;
   setze(ziel.brust, m.brust.ort, m.brust.r * (1 + atem * koerper.bewegungen.atmen.brust));
   setze(ziel.guertel, m.guertel.ort, 0, atem * koerper.bewegungen.atmen.schulter);
-  setze(ziel.halsUnten, m.hals.unten, m.hals.r);
+  setze(ziel.halsUnten, m.hals.unten, masse.halsR);
   setze(ziel.nacken, [0, -nackenTief, 0], 0);
   ziel.schweif[0] = m.schweif.ort[0] + haltung.versatz[0] - haltung.schweif;
   ziel.schweif[1] = m.schweif.ort[1] + haltung.versatz[1];
@@ -160,7 +162,7 @@ export function koerperform(haltung, kopf, koerper, nackenTief, ziel = {}) {
     ziel.kopfmitte[j] += ziel.nacken[j];
     ziel.halsOben[j] += ziel.nacken[j];
   }
-  ziel.halsOben[3] = m.hals.r;
+  ziel.halsOben[3] = masse.halsR;
 
   const kasten = ziel.kasten;
   const kopfweit = nackenTief + 0.75; // Kopf mit Leuchtring, in jeder Drehung
@@ -177,7 +179,7 @@ export function koerperform(haltung, kopf, koerper, nackenTief, ziel = {}) {
   dazu(ziel.brust, ziel.brust[3] + 0.1);
   dazu(ziel.huefte, ziel.huefte[3] + 0.1);
   dazu(ziel.schweif, ziel.schweif[3] + 0.1);
-  dazu(ziel.guertel, Math.max(...m.guertel.r) + 0.1);
+  dazu(ziel.guertel, Math.max(...masse.schulter) + 0.1);
 
   const pol = [0, 0, 0];
   const zielpunkt = [0, 0, 0];

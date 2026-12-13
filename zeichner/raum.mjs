@@ -334,7 +334,7 @@ export async function erzeugeRaum(flaeche, figur, koerper, gpu = globalThis.navi
   const namen = ['haut', 'linie', 'augweiss', 'auge', 'lippe', 'innen', 'zunge', 'ring'];
   namen.forEach((n, i) => zahlen.set([...farbe(figur.farben[n]), 1], 112 + i * 4));
   // Ohne eigene Farbe traegt die Figur ihr Kleid in der Farbe der Haut.
-  zahlen.set([...farbe(figur.farben.kleid ?? figur.farben.haut), 1], 144);
+  zahlen.set([...farbe(figur.farben.kleidung ?? figur.farben.haut), 1], 144);
   const m = koerper.masse;
   const form = {};
   const leib = {};
@@ -345,7 +345,7 @@ export async function erzeugeRaum(flaeche, figur, koerper, gpu = globalThis.navi
   /** `detail`: `{ schritte, fein }` der Detailstufe. */
   function zeichne(pose, zeit_s, detail = { schritte: 56, fein: 1 }) {
     const g = gesichtsform(pose.werte, form);
-    const k = koerperform(pose.koerper ?? ruhe, pose.kopf, koerper, MASSE.nacken, leib);
+    const k = koerperform(pose.koerper ?? ruhe, pose.kopf, koerper, MASSE, leib);
     const kam = pose.kamera ?? { mitteY: 0, halb: 1.445, abstand: 4.2 };
     zahlen.set([flaeche.width, flaeche.height, zeit_s, g.kiefer], 0);
     zahlen.set([kam.mitteY, kam.halb, kam.abstand, m.boden_y], 4);
@@ -363,7 +363,7 @@ export async function erzeugeRaum(flaeche, figur, koerper, gpu = globalThis.navi
     zahlen.set(k.huefte, 60);
     zahlen.set(k.schweif, 64);
     zahlen.set(k.guertel, 68);
-    zahlen.set([m.guertel.r[0], m.guertel.r[1], m.guertel.r[2], 0], 72);
+    zahlen.set([MASSE.schulter[0], MASSE.schulter[1], MASSE.schulter[2], 0], 72);
     k.arme.forEach((arm, i) => {
       zahlen.set(arm.schulter, 76 + i * 12);
       zahlen.set(arm.ellbogen, 80 + i * 12);
