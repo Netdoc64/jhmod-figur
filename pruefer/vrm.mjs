@@ -157,6 +157,12 @@ function vermesse(gltf, bin, g, nein, gross) {
     if (m.breite < 1 || m.hoehe < 1) return nein('kaputt', stelle, 'Ein Bild hat keine Fläche.');
     masse.groessteTextur = Math.max(masse.groessteTextur, m.breite, m.hoehe);
     masse.texel += m.breite * m.hoehe;
+    // Kein Mass der Darstellung, sondern Schutz: ein Bild wird zum Verkleinern erst ganz entpackt, und wenige Bytes
+    // koennen Masse nennen, die dabei den Speicher fuellen. Diese Grenze weist immer ab, auch wenn textur nur Hinweis ist.
+    const fest = istObjekt(g.bildFest) ? g.bildFest : null;
+    if (fest && !(m.breite <= fest.kante_px && m.hoehe <= fest.kante_px && m.breite * m.hoehe <= fest.bildpunkte)) {
+      return nein('groesse', stelle, `Ein Bild ist ${m.breite} × ${m.hoehe} Bildpunkte groß. Mehr als ${fest.kante_px} je Kante oder ${fest.bildpunkte} Bildpunkte entpackt der Zeichner nicht: das Bild kleiner neu ausgeben.`);
+    }
     if (m.breite > g.texturMax_px || m.hoehe > g.texturMax_px) gross('textur', stelle, `Ein Bild ist ${m.breite} × ${m.hoehe} Bildpunkte groß, die Schwelle liegt bei ${g.texturMax_px} je Kante.`);
     return undefined;
   });
