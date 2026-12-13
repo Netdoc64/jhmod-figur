@@ -11,7 +11,7 @@ import { leseVrm } from '../zeichner/vrm/lesen.mjs';
 import { erzeugeAbbildung, leereGewichte } from '../zeichner/vrm/ausdruck.mjs';
 import { erzeugeGeruest, kameraFuer } from '../zeichner/vrm/geruest.mjs';
 import { punkt, sicht } from '../zeichner/vrm/mathe.mjs';
-import { WGSL } from '../zeichner/vrm/maler.mjs';
+import { WGSL, erzeugeVrmMaler } from '../zeichner/vrm/maler.mjs';
 import { starteZeichner } from '../zeichner/zeichner.mjs';
 import { farbtafel, prueffigur } from '../zeichner/testseite/prueffigur.mjs';
 import { figur as kleineFigur } from './hilfe/vrm-bauen.mjs';
@@ -218,11 +218,13 @@ test('Zeichner: ohne WebGPU zeigt eine Figurdatei das Ersatzbild der mitgeliefer
   const flaeche = () => ({ width: 300, height: 400, getContext: () => null });
   const z = await starteZeichner({
     neueFlaeche: flaeche, figur: lies('figuren/funke/figur.json'), stimmungen: lies('daten/stimmungen.json'), grenzen: zeichnerGrenzen, koerper, kamera,
-    detailstufen: lies('daten/detailstufen.json'), mundVorsilben: ['jaw', 'mouth', 'tongue'], datei: { modell, tafel },
+    detailstufen: lies('daten/detailstufen.json'), mundVorsilben: ['jaw', 'mouth', 'tongue'], datei: { modell, tafel, maler: erzeugeVrmMaler },
     melde: (m) => { if (m.art === 'stand') stand.push(`${m.zustand}:${m.grund ?? ''}`); }, gpu: undefined, uhr: () => 0, naechstesBild: () => {},
   });
   assert.deepEqual(stand, ['laedt:', 'fehler:keine Zeichenflaeche']);
   z.ende();
+  // Der Einstieg des Zeichners bettet den Code fuer Figurdateien nicht selbst ein.
+  assert.ok(!readFileSync(new URL('../zeichner/zeichner.mjs', import.meta.url), 'utf8').includes("from './vrm/"));
 });
 
 test('Zeichenprogramm und Farbtafel: Form steht', () => {

@@ -33,13 +33,14 @@ if (wahl !== null) {
 let datei = null;
 let dateiHinweis = '';
 async function nimmDatei(bytes) {
-  const [{ ladeFigurdatei }, figurGrenzen, tafel] = await Promise.all([
+  const [{ ladeFigurdatei }, { erzeugeVrmMaler }, figurGrenzen, tafel] = await Promise.all([
     import('../vrm/laden.mjs'),
+    import('../vrm/maler.mjs'),
     lies('../../daten/figur-grenzen.json'),
     lies('../../daten/vrm-ausdruecke.json'),
   ]);
   const r = ladeFigurdatei(bytes, { figurGrenzen, zeichnerGrenzen: grenzen, gesichtswerte: gesichtswerte.namen });
-  datei = r.ok ? { modell: r.modell, tafel } : null;
+  datei = r.ok ? { modell: r.modell, tafel, maler: erzeugeVrmMaler } : null;
   dateiHinweis = r.ok ? [`Figurdatei (VRM ${r.befund.vrm})`, ...r.befund.hinweise].join(' · ') : `Figurdatei abgewiesen: ${r.grund}`;
   globalThis.befund = r.befund;
 }
