@@ -18,6 +18,7 @@ dependencies = [
 [[package]]
 name = "jhmod-modul"
 version = "5.2.0"
+source = "git+https://github.com/Netdoc64/jhmod-sdk#5776e1bbe1e632969f7f4a339128235dfe439c57"
 dependencies = [
  "serde_json",
 ]
