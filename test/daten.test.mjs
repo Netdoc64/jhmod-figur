@@ -62,6 +62,7 @@ test('Beispielfigur: alle Farben, die die Zeichner brauchen, als #rrggbb; Herkun
   }
   assert.deepEqual(farbe('#ff0080'), [1, 0, 128 / 255]);
   assert.deepEqual(farbe('rot'), [0.5, 0.5, 0.5]);
+  assert.match(figur.farben.kleid, /^#[0-9a-f]{6}$/, 'das Kleid der mitgelieferten Figur hat eine eigene Farbe');
   assert.ok(figur.herkunft && figur.lizenz && figur.alt);
 });
 
@@ -86,7 +87,7 @@ test('Gesichtsform: geschlossener Mund ist eine Linie, offener Kiefer oeffnet na
 
 test('Zeichenprogramm: alle Masse eingesetzt, Uniform-Block so gross wie der Puffer', () => {
   assert.ok(!WGSL.includes('${') && !WGSL.includes('undefined') && !WGSL.includes('NaN'));
-  assert.ok(WGSL.includes(`const SICHT = ${MASSE.sichtHalb};`));
+  assert.ok(WGSL.includes(`const NACKEN = ${MASSE.nacken};`));
   const block = WGSL.slice(WGSL.indexOf('struct U {'), WGSL.indexOf('};'));
   const zahlen = [...block.matchAll(/:\s*(vec4f|vec2f|f32)/g)].reduce((s, m) => s + { vec4f: 4, vec2f: 2, f32: 1 }[m[1]], 0);
   const quelle = readFileSync(new URL('../zeichner/raum.mjs', import.meta.url), 'utf8');

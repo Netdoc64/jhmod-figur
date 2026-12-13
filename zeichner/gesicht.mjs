@@ -21,11 +21,9 @@ export const MASSE = Object.freeze({
   braueDick: 0.022,
   mundY: -0.45,
   ringY: 1.24,
-  halsR: 0.26,
-  schulter: [1.15, 0.42, 0.5],
-  schulterY: -1.78,
   ringR: 0.42,
-  sichtHalb: 1.445,
+  // Drehpunkt des Kopfes unter der Kopfmitte. Der Koerper darunter steht in daten/koerper.json.
+  nacken: 0.9,
 });
 
 /** Farbe `#rrggbb` als drei Anteile 0 bis 1; Unlesbares wird mittelgrau. */

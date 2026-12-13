@@ -1,0 +1,59 @@
+{
+  "format": "jhmod-figur-koerper",
+  "fassung": 1,
+  "hinweis": "Koerper der gerechneten Figur: Masse, Ruhe- und Sprechbewegungen, Haltungen und der Anteil des Koerpers an den Gesten. Einheit: halbe Kopfhoehe = 1, Ursprung in der Kopfmitte, x im Bild nach rechts, y nach oben, z zum Betrachter. Haende stehen je Seite als [aussen, hoch, vor] von der eigenen Schulter aus; links und rechts sind die Seiten der Figur. Winkel in Grad: vor (nach vorn), seit (zur Schulter), dreh (um die Hochachse). Spuren einer Geste sind Stuetzstellen [Anteil 0 bis 1, drei Werte] und enden in der Ruhelage; ihre Dauer steht bei der Geste in stimmungen.json. Geaendert wird hier, nie im Code.",
+  "herkunft": "Alle Bewegungen sind fuer dieses Repo als Zahlen geschrieben: keine Aufnahme, keine fremde Vorlage, kein Modell.",
+  "lizenz": "MIT OR Apache-2.0",
+  "masse": {
+    "huefte": { "ort": [0, -3.45, 0], "r": 0.62 },
+    "brust": { "ort": [0, -2.0, 0], "r": 0.8 },
+    "schweif": { "ort": [0, -5.3, 0], "r": 0.12 },
+    "flach": 0.72,
+    "guertel": { "ort": [0, -1.72, -0.03], "r": [1.12, 0.42, 0.5] },
+    "hals": { "unten": [0, -1.4, -0.03], "oben": [0, 0.28, -0.06], "r": 0.26 },
+    "schulter": [0.98, -1.6, 0],
+    "oberarm": 1.12,
+    "unterarm": 1.02,
+    "arm_r": [0.21, 0.18, 0.15],
+    "hand_r": 0.23,
+    "ellbogen": [0.5, -1, -0.6],
+    "abzeichen": { "hoch": 0.12, "r": 0.2, "dick": 0.025 },
+    "boden_y": -6.0,
+    "schein": [1.25, 0.9]
+  },
+  "uebergang_ms": 520,
+  "handMax": 2.6,
+  "rumpfMax_grad": 12,
+  "bewegungen": {
+    "atmen": { "titel": "Atmen", "periode_ms": 4200, "brust": 0.035, "schulter": 0.03 },
+    "gewicht": { "titel": "Gewicht verlagern", "periode_ms": 9000, "seit_grad": 1.6, "versatz": 0.1, "schweif": 0.22 },
+    "schweben": { "titel": "Schweben", "periode_ms": 6100, "hub": 0.06 },
+    "haende": { "titel": "Haende ruhen nie ganz", "periode_ms": 7300, "weite": 0.04 },
+    "takt": { "titel": "Haende im Takt der Rede", "periode_ms": 1700, "hoch": 0.16, "aussen": 0.1, "vor": 0.06, "versatz": 0.37, "grund": 0.45, "kiefer": 1.1, "glatt_ms": 260 }
+  },
+  "verringert": { "atmen": 0.5, "gewicht": 0, "schweben": 0, "haende": 0, "takt": 0, "geste": 0.3 },
+  "ruhehaltung": "ruhe",
+  "haltungen": {
+    "ruhe": { "rumpf": { "vor": 0, "seit": 0, "dreh": 0 }, "links": [0.2, -2.08, 0.2], "rechts": [0.2, -2.08, 0.2] },
+    "zuhoeren": { "rumpf": { "vor": 3, "seit": 0, "dreh": 0 }, "links": [-0.75, -1.75, 0.75], "rechts": [-0.75, -1.8, 0.72] },
+    "denken": { "rumpf": { "vor": 1, "seit": -1.5, "dreh": 3 }, "links": [-0.7, -1.5, 0.7], "rechts": [-0.72, 0.42, 0.86] },
+    "sprechen": { "rumpf": { "vor": 1.5, "seit": 0, "dreh": 0 }, "links": [0.05, -1.5, 0.8], "rechts": [0.05, -1.5, 0.8] }
+  },
+  "gesten": {
+    "nicken": {
+      "rumpf": [[0, 0, 0, 0], [0.2, 3, 0, 0], [0.45, -0.5, 0, 0], [0.7, 2, 0, 0], [1, 0, 0, 0]],
+      "links": [[0, 0, 0, 0], [0.25, 0, 0.05, 0.04], [1, 0, 0, 0]],
+      "rechts": [[0, 0, 0, 0], [0.25, 0, 0.05, 0.04], [1, 0, 0, 0]]
+    },
+    "kopfschuetteln": {
+      "rumpf": [[0, 0, 0, 0], [0.2, 0, 0, -3], [0.5, 0, 0, 3], [0.8, 0, 0, -2], [1, 0, 0, 0]],
+      "links": [[0, 0, 0, 0], [0.3, 0.25, 0.35, 0.3], [0.7, 0.25, 0.35, 0.3], [1, 0, 0, 0]],
+      "rechts": [[0, 0, 0, 0], [0.3, 0.25, 0.35, 0.3], [0.7, 0.25, 0.35, 0.3], [1, 0, 0, 0]]
+    },
+    "neigen": {
+      "rumpf": [[0, 0, 0, 0], [0.25, 0, 4, 0], [0.75, 0, 4, 0], [1, 0, 0, 0]],
+      "links": [[0, 0, 0, 0], [0.25, 0.1, 0.2, 0.15], [0.75, 0.1, 0.2, 0.15], [1, 0, 0, 0]],
+      "rechts": [[0, 0, 0, 0], [1, 0, 0, 0]]
+    }
+  }
+}

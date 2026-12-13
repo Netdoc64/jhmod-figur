@@ -3,7 +3,7 @@
   "fassung": 1,
   "id": "funke",
   "titel": "Funke",
-  "beschreibung": "Mitgelieferte Beispielfigur: ein gezeichneter Kopf mit Leuchtring. Erkennbar eine KI-Figur, kein Abbild eines Menschen.",
+  "beschreibung": "Mitgelieferte Beispielfigur: eine gezeichnete, schwebende Gestalt mit Leuchtring über dem Kopf. Erkennbar eine KI-Figur, kein Abbild eines Menschen.",
   "alt": "Gezeichnete Figur mit Leuchtring über dem Kopf",
   "herkunft": "Eigens für dieses Repo gezeichnet, als Programm, ohne fremde Vorlage.",
   "lizenz": "MIT OR Apache-2.0",
@@ -16,6 +16,7 @@
     "innen": "#102a30",
     "zunge": "#e08a8a",
     "zahn": "#f4fbfa",
-    "ring": "#5ad1c0"
+    "ring": "#5ad1c0",
+    "kleid": "#7fc4c4"
   }
 }

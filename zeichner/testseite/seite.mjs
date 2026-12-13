@@ -4,11 +4,14 @@ import { starteZeichner } from '../zeichner.mjs';
 import { NAMEN, probeBilder } from './probe.mjs';
 
 const lies = async (pfad) => (await fetch(new URL(pfad, import.meta.url))).json();
-const [figur, stimmungen, grenzen, gesichtswerte] = await Promise.all([
+const [figur, stimmungen, grenzen, gesichtswerte, koerper, kamera, detailstufen] = await Promise.all([
   lies('../../figuren/funke/figur.json'),
   lies('../../daten/stimmungen.json'),
   lies('../../daten/zeichner-grenzen.json'),
   lies('../../format/gesichtswerte.json'),
+  lies('../../daten/koerper.json'),
+  lies('../../daten/kamera.json'),
+  lies('../../daten/detailstufen.json'),
 ]);
 
 const $ = (id) => document.getElementById(id);
@@ -32,7 +35,9 @@ function melde(m) {
     };
     zustand.text = texte[m.zustand] ?? m.zustand;
   } else if (m.art === 'messung') {
-    zustand.messung = `${m.bilder} Bilder je Sekunde, ${m.mittel_ms.toFixed(2)} ms je Bild`;
+    const grafik = m.grafik_ms === null ? '' : `, Grafikeinheit ${m.grafik_ms.toFixed(1)} ms`;
+    zustand.messung = `${m.bilder} Bilder je Sekunde, ${m.mittel_ms.toFixed(2)} ms je Bild${grafik} · Detailstufe ${detailstufen.stufen[m.detail].titel}, Gesicht ${m.gesicht_px} Bildpunkte hoch`;
+    globalThis.messung = m;
   }
   zeigeStand();
 }
@@ -56,6 +61,9 @@ async function start() {
     figur,
     stimmungen,
     grenzen,
+    koerper,
+    kamera,
+    detailstufen,
     mundVorsilben: gesichtswerte.mundVorsilben,
     melde,
     nur: $('flach').checked ? 'flach' : null,
@@ -63,8 +71,15 @@ async function start() {
   passeGroesse();
   zeichner.nachricht({ art: 'bewegung', verringern: $('ruhig').checked });
   zeichner.nachricht({ art: 'stufe', name: $('stufe').value });
+  zeichner.nachricht({ art: 'strom', akku: $('akku').checked });
+  kameraSetzen();
   // Fuer Versuche in der Konsole.
   globalThis.zeichner = zeichner;
+}
+
+function kameraSetzen() {
+  const wahl = $('kamera').value;
+  zeichner.nachricht(wahl ? { art: 'kamera', folgen: false, einstellung: wahl } : { art: 'kamera', folgen: true });
 }
 
 function still() {
@@ -137,6 +152,11 @@ for (const [name, s] of Object.entries(grenzen.stufen)) {
   $('stufe').append(o);
 }
 
+$('kamera').append(new Option('folgt dem Gespräch', '', true, true));
+for (const [name, e] of Object.entries(kamera.einstellungen)) $('kamera').append(new Option(`steht: ${e.titel}`, name));
+$('kamera').addEventListener('change', kameraSetzen);
+$('akku').addEventListener('change', (e) => zeichner.nachricht({ art: 'strom', akku: e.target.checked }));
+
 $('sprich').addEventListener('click', sprich);
 $('still').addEventListener('click', still);
 $('pause').addEventListener('change', (e) => zeichner.nachricht({ art: 'pause', an: e.target.checked }));
@@ -148,9 +168,13 @@ document.addEventListener('keydown', (e) => {
 });
 // Verdeckt heisst Pause: der Zeichner steht, bis die Seite wieder sichtbar ist.
 document.addEventListener('visibilitychange', () => {
-  zeichner.nachricht({ art: 'pause', an: document.hidden || $('pause').checked });
+  zeichner?.nachricht({ art: 'pause', an: document.hidden || $('pause').checked });
 });
 new ResizeObserver(passeGroesse).observe(rahmen);
+// Wandert das Fenster auf einen anderen Bildschirm, zaehlen dessen Bildpunkte.
+(function dichte() {
+  globalThis.matchMedia(`(resolution: ${globalThis.devicePixelRatio}dppx)`).addEventListener('change', () => { passeGroesse(); dichte(); }, { once: true });
+})();
 
 $('ruhig').checked = globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
 await start();
