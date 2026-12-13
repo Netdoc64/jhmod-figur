@@ -115,6 +115,9 @@ function durchsuche(gltf, grenzen, nein) {
   }
 }
 
+const ZAHL_BYTES = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
+const ZAHL_BREITE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
+
 function vermesse(gltf, bin, g, nein, gross) {
   const sichten = liste(gltf.bufferViews);
   const zugriffe = liste(gltf.accessors);
@@ -133,6 +136,18 @@ function vermesse(gltf, bin, g, nein, gross) {
     return bin.subarray(ab, ab + s.byteLength);
   };
   sichten.forEach((_, i) => sicht(i, `bufferViews[${i}]`));
+  // Ein Zahlenfeld darf nur Zahlen nennen, die in der Datei liegen. Sonst macht der Leser aus wenigen Bytes Beschreibung
+  // viel Speicher. Das ist Schutz und weist immer ab, gleich was in nurHinweis steht.
+  zugriffe.forEach((z, i) => {
+    if (!istObjekt(z) || !ganz(z.count) || z.count === 0) return;
+    const stelle = `accessors[${i}]`;
+    if (z.bufferView === undefined) { nein('kaputt', stelle, 'Ein Zahlenfeld nennt Zahlen, die nicht in der Datei liegen.'); return; }
+    const s = sichten[z.bufferView];
+    const je = (ZAHL_BYTES[z.componentType] ?? 0) * (ZAHL_BREITE[z.type] ?? 0);
+    if (!istObjekt(s) || !ganz(s.byteLength) || !je) return; // den Verweis und die Form nennt schon ein anderer Befund oder der Leser
+    const schritt = ganz(s.byteStride) && s.byteStride ? s.byteStride : je;
+    if (schritt < je || (ganz(z.byteOffset) ? z.byteOffset : 0) + (z.count - 1) * schritt + je > s.byteLength) nein('kaputt', stelle, 'Ein Zahlenfeld reicht über seinen Bereich in der Datei hinaus.');
+  });
 
   const masse = { dreiecke: 0, knoten: liste(gltf.nodes).length, knochen: 0, netze: liste(gltf.meshes).length, texturen: liste(gltf.images).length, groessteTextur: 0, texel: 0 };
   const anzahl = (i) => (ganz(zugriffe[i]?.count) ? zugriffe[i].count : 0);
@@ -146,6 +161,7 @@ function vermesse(gltf, bin, g, nein, gross) {
   }
   for (const haut of liste(gltf.skins)) masse.knochen = Math.max(masse.knochen, liste(haut?.joints).length);
 
+  let bildZuGross = false; // ein einzelnes Bild ueber bildFest: dann nennt die Summe nicht dasselbe noch einmal
   liste(gltf.images).forEach((bild, i) => {
     const stelle = `images[${i}]`;
     if (!istObjekt(bild) || !ganz(bild.bufferView)) return nein('kaputt', stelle, 'Ein Bild liegt nicht in der Datei.');
@@ -161,6 +177,7 @@ function vermesse(gltf, bin, g, nein, gross) {
     // koennen Masse nennen, die dabei den Speicher fuellen. Diese Grenze weist immer ab, auch wenn textur nur Hinweis ist.
     const fest = istObjekt(g.bildFest) ? g.bildFest : null;
     if (fest && !(m.breite <= fest.kante_px && m.hoehe <= fest.kante_px && m.breite * m.hoehe <= fest.bildpunkte)) {
+      bildZuGross = true;
       return nein('groesse', stelle, `Ein Bild ist ${m.breite} × ${m.hoehe} Bildpunkte groß. Mehr als ${fest.kante_px} je Kante oder ${fest.bildpunkte} Bildpunkte entpackt der Zeichner nicht: das Bild kleiner neu ausgeben.`);
     }
     if (m.breite > g.texturMax_px || m.hoehe > g.texturMax_px) gross('textur', stelle, `Ein Bild ist ${m.breite} × ${m.hoehe} Bildpunkte groß, die Schwelle liegt bei ${g.texturMax_px} je Kante.`);
@@ -174,6 +191,10 @@ function vermesse(gltf, bin, g, nein, gross) {
   zu(masse.netze, g.netzeMax, 'netze', 'Netze');
   zu(masse.texturen, g.texturenMax, 'textur', 'Bilder');
   zu(masse.texel, g.texelMax, 'textur', 'Bildpunkte aller Bilder zusammen');
+  // Wie je Bild: die Summe, die der Zeichner hoechstens entpackt. Schutz, weist immer ab.
+  if (istObjekt(g.bildFest) && ganz(g.bildFest.alleBilder_bildpunkte) && !bildZuGross && masse.texel > g.bildFest.alleBilder_bildpunkte) {
+    nein('groesse', 'images', `Die Bilder der Datei haben zusammen ${masse.texel} Bildpunkte. Mehr als ${g.bildFest.alleBilder_bildpunkte} entpackt der Zeichner nicht: Bilder kleiner neu ausgeben.`);
+  }
   return masse;
 }
 

@@ -61,7 +61,8 @@ er nur den Kopf mit Breite und Höhe.
 |---|---|
 | `groesse` | Datei, beschreibender Teil oder ein Text größer als erlaubt |
 | `kaputt` | keine binäre glTF-2-Datei, abgeschnitten, Anhang hinter dem Ende, Verweise neben den Datenteil, zu tief verschachtelt |
-| `groesse` (an einem Bild) | ein Bild über `vrm.bildFest` (Kante oder Bildpunkte): Schutz vor Bildern, die beim Entpacken den Speicher füllen; weist immer ab |
+| `groesse` (an einem Bild) | ein Bild über `vrm.bildFest` (Kante oder Bildpunkte), oder alle Bilder zusammen über `alleBilder_bildpunkte`: Schutz vor Bildern, die beim Entpacken den Speicher füllen; weist immer ab |
+| `kaputt` (an einem Zahlenfeld) | ein Zahlenfeld nennt Zahlen, die nicht in der Datei liegen, oder reicht über seinen Bereich hinaus: Schutz davor, dass wenige Bytes viel Speicher belegen; weist immer ab |
 | `dateiart` | ein Bild, das weder PNG noch JPEG ist oder dessen Inhalt nicht zur Angabe passt; ein Teil unbekannter Art |
 | `adresse` | irgendein Verweis `uri` (auch eine Datei daneben, auch eingebettete Daten), ein zweiter Datenteil, eine Adresse in einem Namen oder Zusatzfeld |
 | `skript` | eine Erweiterung, die Abfolgen oder Programme tragen kann; Programmtext in einem Text |
