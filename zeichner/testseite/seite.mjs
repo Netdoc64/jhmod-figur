@@ -27,6 +27,28 @@ if (wahl !== null) {
   if (befund.ok) figur = anwenden(grundfigur, befund.figur, figurGrenzen);
 }
 
+// Figurdatei: mit ?vrm=1 (VRM 1.0), ?vrm=0 (VRM 0.x) oder ?vrm=voll (mit den 52 feinen Formen) zeichnet die Seite
+// die Prueffigur aus prueffigur.mjs; ueber das Feld „Figurdatei“ eine Datei vom eigenen Rechner. Beide gehen denselben
+// Weg: erst der Pruefer, dann der Leser, dann der Zeichner. Geladen wird nichts.
+let datei = null;
+let dateiHinweis = '';
+async function nimmDatei(bytes) {
+  const [{ ladeFigurdatei }, figurGrenzen, tafel] = await Promise.all([
+    import('../vrm/laden.mjs'),
+    lies('../../daten/figur-grenzen.json'),
+    lies('../../daten/vrm-ausdruecke.json'),
+  ]);
+  const r = ladeFigurdatei(bytes, { figurGrenzen, zeichnerGrenzen: grenzen, gesichtswerte: gesichtswerte.namen });
+  datei = r.ok ? { modell: r.modell, tafel } : null;
+  dateiHinweis = r.ok ? [`Figurdatei (VRM ${r.befund.vrm})`, ...r.befund.hinweise].join(' · ') : `Figurdatei abgewiesen: ${r.grund}`;
+  globalThis.befund = r.befund;
+}
+const probe = new URLSearchParams(location.search).get('vrm');
+if (probe !== null) {
+  const { prueffigur } = await import('./prueffigur.mjs');
+  await nimmDatei(prueffigur(probe === 'voll' ? { namen: gesichtswerte.namen } : { fassung: probe === '0' ? '0' : '1' }));
+}
+
 const $ = (id) => document.getElementById(id);
 const rahmen = $('rahmen');
 const zustand = { text: 'lädt …', messung: '' };
@@ -36,13 +58,14 @@ let takt = null;
 
 function zeigeStand() {
   $('stand').textContent = [zustand.text, zustand.messung].filter(Boolean).join(' · ');
+  $('dateistand').textContent = dateiHinweis;
 }
 
 function melde(m) {
   if (m.art === 'stand') {
     const texte = {
       laedt: 'lädt …',
-      bereit: 'Figur bereit (WebGPU)',
+      bereit: m.figur ? `Figurdatei bereit (WebGPU), Mimik ${m.figur.mimik}` : 'Figur bereit (WebGPU)',
       ersatz: `Ersatzbild in 2D – ${m.grund}`,
       fehler: `Die Figur kann hier nicht gezeichnet werden: ${m.grund}`,
     };
@@ -80,6 +103,7 @@ async function start() {
     mundVorsilben: gesichtswerte.mundVorsilben,
     melde,
     nur: $('flach').checked ? 'flach' : null,
+    datei,
   });
   passeGroesse();
   zeichner.nachricht({ art: 'bewegung', verringern: $('ruhig').checked });
@@ -191,3 +215,10 @@ new ResizeObserver(passeGroesse).observe(rahmen);
 
 $('ruhig').checked = globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
 await start();
+
+$('datei').addEventListener('change', async () => {
+  const gewaehlt = $('datei').files[0];
+  if (!gewaehlt) return;
+  await nimmDatei(new Uint8Array(await gewaehlt.arrayBuffer()));
+  await start();
+});

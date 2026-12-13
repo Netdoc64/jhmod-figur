@@ -97,7 +97,8 @@ freigeben ist Sache des Hosts und eines Menschen.
 | Zeichner: Ablauf, WebGPU, Ersatzbild 2D | fertig, mit Tests; auf der Testseite angesehen |
 | Zeichner: WebGL2 als Zwischenstufe | **nicht gebaut**; ohne WebGPU kommt gleich das Ersatzbild |
 | Figur | nur Kopf und Schultern der Beispielfigur; Körper und Detailstufen folgen |
-| Figurformat und Prüfer | fertig, mit Tests: angepasste Figur; VRM wird geprüft (Größe, Bilder, Adressen, Programme, Rechte), aber **nicht gezeichnet**. Bilder neu kodieren und Detailstufen erzeugen sind **nicht gebaut** ([Liste](format/FIGUR.md#was-der-prüfer-nicht-tut)) |
+| Figurformat und Prüfer | fertig, mit Tests: angepasste Figur; VRM wird geprüft (Größe, Bilder, Adressen, Programme, Rechte) |
+| Zeichner: Figurdatei (VRM) | [`zeichner/vrm/`](zeichner/vrm/laden.mjs): erst der Prüfer, dann der Leser, dann WebGPU. Netze mit Haut, Formen für die Mimik, Farbe und Bild je Stoff, Kopf, Blick und hängende Arme; die 52 Gesichtswerte gehen direkt auf gleichnamige Formen oder über einen Ersatz auf die Mundformen und Lider der Datei ([Tafel](daten/vrm-ausdruecke.json)). Mit Tests; auf der Testseite mit einer im Code erzeugten Prüffigur angesehen (`?vrm=1`, `?vrm=0`), **nicht** mit einer Datei aus einem Zeichenprogramm. **Nicht gebaut:** Körperbewegungen und Gesten am Körper, Federknochen (Haare, Kleidung), Umrisslinien und die übrigen Stoff-Angaben, Detailstufen, ein Ersatzbild in 2D der Datei (ohne WebGPU erscheint die mitgelieferte Figur) ([Liste](format/FIGUR.md#was-der-zeichner-für-figurdateien-nicht-tut)) |
 | Lippenbild | kommt vom Host; die Testseite schätzt nur |
 | Messung | Bildzeit je Bild wird gemeldet; Grafikspeicher und Strom sind nicht gemessen |
 

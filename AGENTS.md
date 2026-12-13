@@ -8,6 +8,7 @@ Diese Datei ist für dich, den Coding-Agenten. Der Mensch muss weder Rust noch W
 |---|---|---|
 | `src/`, `jhmod.json`, `ki.md` | das Modul: Stand, Schalter, das Element `figur` in der Ansicht, Bereich „Anpassen“ (`src/anpassen.rs`) | Rust, `wasm32-unknown-unknown` |
 | `zeichner/` | der Zeichner: Ablauf (`pose.mjs`), Körper (`koerper.mjs`), Kamera (`kamera.mjs`), Detailstufen (`detail.mjs`), Gesichtsform (`gesicht.mjs`), WebGPU (`raum.mjs`), Ersatzbild in 2D (`flach.mjs`), Einstieg (`zeichner.mjs`), Testseite | JavaScript-Module ohne Pakete |
+| `zeichner/vrm/` | Zeichner für Figurdateien im Format VRM: Weg vom Prüfer zum Modell (`laden.mjs`), Leser (`lesen.mjs`), Abbildung der 52 Gesichtswerte auf die Ausdrücke der Datei (`ausdruck.mjs`, Regeln in `daten/vrm-ausdruecke.json`), Gerüst und Kamera (`geruest.mjs`), WebGPU (`maler.mjs`) | JavaScript-Module ohne Pakete |
 | `format/` | Steuerformat (Schema, Beispiele, Beschreibung) und die Namen der 52 Gesichtswerte | JSON, Markdown |
 | `daten/` | Stimmungen, Haltungen, Gesten; Körper mit Bewegungen; Kamera; Detailstufen; Grenzen des Zeichners; Sperrliste | JSON |
 | `figuren/` | mitgelieferte Beispielfigur | JSON |
@@ -40,6 +41,11 @@ Den Vertrag zwischen Modul und Host legt das SDK fest: [jhmod-sdk](https://githu
 - **Eine Figur ist Daten.** Der Prüfer liest, vermisst und urteilt. Er führt nichts aus, lädt nichts und folgt keiner
   Adresse. Jede Grenze und jede Liste dazu steht in `daten/figur-grenzen.json`. Prüfdateien entstehen im Test
   (`test/hilfe/vrm-bauen.mjs`); im Repo liegt keine Figurdatei. Ein neuer Abweisungsgrund bekommt einen Test.
+- **Eine Figurdatei wird erst geprüft, dann gelesen, dann gezeichnet.** Der einzige Weg zum Modell ist
+  `zeichner/vrm/laden.mjs`; er ruft zuerst den Prüfer. Der Leser prüft trotzdem jeden Verweis selbst und wirft nie.
+  Wie die 52 Gesichtswerte auf die Ausdrücke einer Datei gehen, steht als Daten in `daten/vrm-ausdruecke.json`; jeder
+  Wert hat dort einen Ersatz oder steht ausdrücklich ohne. Die Prüffigur entsteht im Code
+  (`zeichner/testseite/prueffigur.mjs`).
 - **Öffentliches Repo.** Hier steht kein Name eines bestimmten Hosts oder Rechners, kein Pfad, kein Geheimnis und
   keine Adresse außer der des SDK und dieses Repos. Keine Modelle, keine Programme. `test/offen.test.mjs` prüft das.
 - **Keine Figur, die einen echten Menschen, eine fremde Marke oder eine Figur aus Spiel oder Film nachbildet.** Die
@@ -69,7 +75,8 @@ node werkzeuge/figur-schema-erzeugen.mjs
 
 Ansehen: `node zeichner/testseite/dienen.mjs`, dann die genannte Adresse im Browser öffnen. Prüfe dort beide Zeichner
 (Schalter „Ersatzbild erzwingen“), Sprechen und Still, jede Stimmung, jede Haltung und Geste am ganzen Körper, die
-Kamera (folgt, steht) und die Bedienung nur mit der Tastatur. Unter dem Bild steht, welche Detailstufe gilt.
+Kamera (folgt, steht) und die Bedienung nur mit der Tastatur. Mit `?vrm=1`, `?vrm=0` oder `?vrm=voll` zeichnet die Seite
+die Prüffigur als Figurdatei; über das Feld „Figurdatei“ eine Datei vom eigenen Rechner. Unter dem Bild steht, welche Detailstufe gilt.
 
 ## Was du dem Menschen am Ende sagst
 

@@ -34,5 +34,20 @@
     "masseAnteil": [0.6, 1.5],
     "haare": { "ansatz": [0.3, 0.8], "seite": [-1.4, 0.5], "oben": [0, 0.3] },
     "kleidung": { "ausschnitt": [0, 0.5], "spitz": [0, 1], "kragen": [0, 0.5] }
+  },
+  "vrm": {
+    "hinweis": "Was der Zeichner von einer Figurdatei im Format VRM nimmt; der Pruefer (daten/figur-grenzen.json) hat sie vorher angenommen. punkteMax, knotenMax, knochenMax: mehr liest der Zeichner nicht. formenMax: Formen je Netz. ausdrueckeMax: Ausdruecke der Datei. texturKante_px: groessere Bilder werden beim Entpacken verkleinert. formSchwelle: kleinere Aenderungen eines Formgewichts loesen kein neues Rechnen aus. armeSenken_grad: so weit haengen die Arme aus der T-Haltung herab. halsAnteil: Anteil der Kopfdrehung, den der Hals traegt. blick_grad: Drehung der Augen bei vollem Blickwert. kopfAnteil: Anteil des Kopfes an der Hoehe, wenn die Datei keinen Kopfknochen nennt. kopfStreckung: Kopfhoehe je Abstand vom Kopfknochen zum Scheitel (der Knochen sitzt ueber dem Kinn).",
+    "punkteMax": 600000,
+    "knotenMax": 2048,
+    "knochenMax": 256,
+    "formenMax": 256,
+    "ausdrueckeMax": 256,
+    "texturKante_px": 2048,
+    "formSchwelle": 0.004,
+    "armeSenken_grad": 68,
+    "halsAnteil": 0.35,
+    "blick_grad": 14,
+    "kopfAnteil": 0.14,
+    "kopfStreckung": 1.25
   }
 }

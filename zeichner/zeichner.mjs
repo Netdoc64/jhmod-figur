@@ -10,6 +10,7 @@ import { erzeugeDetail, flaecheImBudget, flaechenBytes } from './detail.mjs';
 import { MASSE } from './gesicht.mjs';
 import { erzeugeFlach } from './flach.mjs';
 import { erzeugeRaum } from './raum.mjs';
+import { erzeugeVrmMaler } from './vrm/maler.mjs';
 
 /**
  * Startet den Zeichner.
@@ -19,6 +20,9 @@ import { erzeugeRaum } from './raum.mjs';
  *   dieses Repos als Werte.
  * - `melde(nachricht)`: bekommt `stand` (laedt, bereit, ersatz, fehler) und einmal je Sekunde `messung`.
  * - `nur`: `'flach'` erzwingt das Ersatzbild.
+ * - `datei`: `{ modell, tafel }` zeichnet statt der mitgelieferten Figur eine Figurdatei: `modell` aus
+ *   `vrm/laden.mjs` (also vom Pruefer angenommen), `tafel` ist daten/vrm-ausdruecke.json. Ohne WebGPU zeigt das
+ *   Ersatzbild die mitgelieferte Figur; eine Figurdatei laesst sich in 2D nicht zeichnen.
  */
 export async function starteZeichner({
   neueFlaeche,
@@ -31,6 +35,7 @@ export async function starteZeichner({
   mundVorsilben,
   melde = () => {},
   nur = null,
+  datei = null,
   uhr = () => globalThis.performance.now(),
   naechstesBild = (f) => globalThis.requestAnimationFrame(f),
   zufall = Math.random,
@@ -67,12 +72,14 @@ export async function starteZeichner({
   }
 
   if (nur !== 'flach') {
-    const raum = await erzeugeRaum(flaeche, figur, koerper, gpu, uhr, grenzen);
+    const raum = datei
+      ? await erzeugeVrmMaler(flaeche, datei.modell, { namen: GESICHTSWERTE, tafel: datei.tafel, regeln: grenzen.vrm, boden: koerper.masse.boden_y, gpu, uhr })
+      : await erzeugeRaum(flaeche, figur, koerper, gpu, uhr, grenzen);
     if (raum.fehler) {
       ersatz(raum.fehler);
     } else {
       maler = raum;
-      melde({ art: 'stand', zustand: 'bereit' });
+      melde({ art: 'stand', zustand: 'bereit', ...(raum.befund ? { figur: raum.befund() } : {}) });
       raum.verloren.then((grund) => {
         if (maler === raum) ersatz(grund);
       });

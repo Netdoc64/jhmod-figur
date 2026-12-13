@@ -97,7 +97,19 @@ Netz), `grob` (nur die fünf Mundformen von VRM; der Mund spricht mit, die Mimik
 
 | Nicht gebaut | Folge |
 |---|---|
-| Bilder neu kodieren | ein Bild wird nur am Kopf vermessen; wer eine Figurdatei zeichnet, muss die Bilder selbst neu kodieren |
-| Detailstufen erzeugen | gibt es erst mit einem Zeichner für Figurdateien |
-| Ersatz-Mimik aus den Mundformen bauen | der Prüfer meldet nur, dass sie gröber wird |
-| Figurdateien zeichnen | der Zeichner in diesem Repo zeichnet die Grundfigur und angepasste Figuren, keine VRM-Datei |
+| Bilder neu kodieren | ein Bild wird nur am Kopf vermessen; der Zeichner entpackt es zu Bildpunkten und legt es neu auf die Grafikeinheit |
+| Detailstufen erzeugen | nicht gebaut, auch nicht im Zeichner |
+| Ersatz-Mimik bauen | der Prüfer meldet nur, dass sie gröber wird; die Abbildung macht der Zeichner ([Tafel](../daten/vrm-ausdruecke.json)) |
+
+### Was der Zeichner für Figurdateien nicht tut
+
+Der Zeichner ([`zeichner/vrm/`](../zeichner/vrm/laden.mjs)) zeichnet eine Figurdatei, die der Prüfer angenommen hat.
+
+| Nicht gebaut | Folge |
+|---|---|
+| Körperbewegungen, Gesten am Körper, Atmen | die Figur steht; es bewegen sich Kopf, Augen, Lider und Mund |
+| Federknochen (`VRMC_springBone`), Zwänge zwischen Knoten | Haare und Kleidung bleiben starr |
+| Umrisslinien, Schattierungsbilder und die übrigen Angaben von `VRMC_materials_mtoon` | Farbe und Bild je Stoff mit einem weichen Licht |
+| Formen, die Normalen ändern; dünn besetzte Zahlenfelder | die Normalen bleiben die der Ruhe; eine Datei mit dünn besetzten Feldern wird mit einem Satz abgelehnt |
+| Detailstufen für Figurdateien | jede Datei wird ganz gezeichnet; Bilder über `vrm.texturKante_px` (Grenzen des Zeichners) werden verkleinert |
+| Ersatzbild in 2D der Datei | ohne WebGPU erscheint die mitgelieferte Figur |
