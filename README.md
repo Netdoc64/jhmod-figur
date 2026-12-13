@@ -23,11 +23,11 @@ Die Figur ist ab Werk **aus**. Sie führt nichts aus: sie zeigt und spricht nur,
 
 | | Modul (dieses Repo) | Zeichner (dieses Repo) | Host |
 |---|---|---|---|
-| Schalter an/aus, Still, Lautstärke | zeigt sie und ruft Werkzeuge | – | führt aus |
+| Schalter Figur, Stimme, Lautstärke | zeigt sie und ruft Werkzeuge | – | führt aus und merkt sie sich |
 | Figur in der Ansicht | nennt Figur, Stimmung, Geste | zeichnet | bettet den Zeichner ein und speist ihn |
 | Stimme und Ton | – | – | erzeugt und spielt |
 | Lippenbild | – | zeigt es zur Abspielzeit | rechnet es aus dem Ton und schickt es |
-| Halt | Knopf „Still“ | verwirft den Zug im selben Bild | hält Ton und Werte an |
+| Halt | – | verwirft den Zug im selben Bild | hält Ton und Werte an |
 
 Das Modul bekommt weder Ton noch Bild der Figur. Der Zeichner lädt nichts nach und öffnet keine Verbindung: Figur,
 Stimmungen und Grenzen bekommt er als Werte, alles Weitere als Nachrichten des Steuerformats.
@@ -36,13 +36,15 @@ Stimmungen und Grenzen bekommt er als Werte, alles Weitere als Nachrichten des S
 
 Ein Mensch gibt sie am Host frei; ohne Freigabe zeigt das Modul die Abweisung mit dem nächsten Schritt.
 
+Die Figur ist ein weiteres Feld der Sprachausgabe des Hosts, kein zweiter Speicher.
+
 | Werkzeug | Argumente | Antwort |
 |---|---|---|
-| `figur_stand` | – | `an` (Ja/Nein), `lage` (`bereit` oder ein anderes Wort), `text`, optional `naechster`, `lautstaerke` (0 bis 100) |
-| `figur_einstellen` | `an` oder `lautstaerke` | der neue Stand wie oben |
-| `figur_still` | – | beliebig; hält Stimme und Figur sofort an |
+| `sprachausgabe_stand` | – | `einstellung` mit `figur` (Ja/Nein), `an` (Stimme, Ja/Nein) und `lautstaerke` (0 bis 100); `lage` (`bereit` oder ein anderes Wort); `text` |
+| `sprachausgabe_einstellen` | `figur`, `an` oder `lautstaerke` | der neue Stand wie oben |
 
-Ist `lage` nicht `bereit`, zeigt das Modul `text` als Ursache und `naechster` als nächsten Schritt.
+Fehlt `einstellung.figur`, gilt die Figur als aus. Ist die Stimme an und `lage` nicht `bereit`, zeigt das Modul `text`;
+der Host schreibt dort Ursache und nächsten Schritt hinein.
 
 ## Ansehen
 

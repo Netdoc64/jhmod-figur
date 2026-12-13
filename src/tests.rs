@@ -5,17 +5,23 @@ use std::rc::Rc;
 
 type Rufe = Rc<RefCell<Vec<(String, Value)>>>;
 
-/// Host-Ersatz: merkt sich die Rufe und antwortet mit einem Stand, den `figur_einstellen` aendert.
-fn host(an: bool, lage: &'static str) -> Rufe {
+const FEHLT: &str = "Es fehlen noch Dateien. Nächster Schritt: Fehlendes laden.";
+
+/// Host-Ersatz: merkt sich die Rufe und antwortet mit einem Stand, den `sprachausgabe_einstellen` aendert.
+/// `figur` ist der Schalter der Figur, `lage` die Lage der Stimme (`aus` heisst: Stimme aus).
+fn host(figur: bool, lage: &'static str) -> Rufe {
     let rufe: Rufe = Rc::new(RefCell::new(Vec::new()));
     let merk = rufe.clone();
-    let mut stand = json!({ "an": an, "lage": lage, "text": if lage == "bereit" { "" } else { "Die Stimme fehlt noch." },
-                             "naechster": if lage == "bereit" { "" } else { "Im Abschnitt Sprachausgabe nachladen." }, "lautstaerke": 80 });
+    let mut stand = json!({
+        "einstellung": { "an": lage != "aus", "stimme": "F1", "lautstaerke": 80, "figur": figur },
+        "lage": lage,
+        "text": if lage == "bereit" { "" } else { FEHLT },
+    });
     ersatz::setzen(move |name, args| {
         merk.borrow_mut().push((name.to_string(), args.clone()));
-        if name == "figur_einstellen" {
+        if name == "sprachausgabe_einstellen" {
             for (k, v) in args.as_object().unwrap() {
-                stand[k] = v.clone();
+                stand["einstellung"][k] = v.clone();
             }
         }
         json!({ "ok": true, "ergebnis": stand })
@@ -44,7 +50,6 @@ fn manifest_nennt_genau_die_gerufenen_werkzeuge() {
     let mut m = Figur::default();
     m.ereignis(Ereignis::Start);
     m.ereignis(Ereignis::Eingabe { id: "an".into(), wert: json!(false) });
-    m.ereignis(Ereignis::Knopf { id: "still".into() });
     let mut gerufen = namen(&r);
     gerufen.sort();
     gerufen.dedup();
@@ -69,7 +74,7 @@ fn aus_ab_werk_zeigt_keine_figur_und_ruft_nicht_im_takt() {
     for _ in 0..5 {
         m.ereignis(Ereignis::Takt);
     }
-    assert_eq!(namen(&r), vec!["figur_stand"], "aus heisst Ruhe: kein Ruf im Takt");
+    assert_eq!(namen(&r), vec!["sprachausgabe_stand"], "aus heisst Ruhe: kein Ruf im Takt");
 }
 
 #[test]
@@ -98,10 +103,14 @@ fn schalter_stellt_ein_und_zeigt_den_neuen_stand() {
     m.ereignis(Ereignis::Start);
     schirm(&mut m, 8);
     m.ereignis(Ereignis::Eingabe { id: "an".into(), wert: json!(true) });
-    assert_eq!(r.borrow().last().unwrap(), &("figur_einstellen".to_string(), json!({ "an": true })));
+    assert_eq!(r.borrow().last().unwrap(), &("sprachausgabe_einstellen".to_string(), json!({ "figur": true })));
     let a = m.ansicht().wert();
     assert_eq!(a["leiste"][0]["wert"], json!(true));
-    assert_eq!(a["leiste"][1]["aus"], json!(false), "Still ist bedienbar, wenn die Figur an ist");
+    assert_eq!(a["leiste"][1]["wert"], json!(false), "die Stimme bleibt, wie sie war");
+    assert!(a.to_string().contains("Die Figur steht stumm da"), "ohne Stimme steht da, was das heisst");
+    m.ereignis(Ereignis::Eingabe { id: "stimme".into(), wert: json!(true) });
+    assert_eq!(r.borrow().last().unwrap().1, json!({ "an": true }));
+    assert_eq!(m.ansicht().wert()["leiste"][1]["wert"], json!(true));
     m.ereignis(Ereignis::Eingabe { id: "laut".into(), wert: json!("30") });
     assert_eq!(r.borrow().last().unwrap().1, json!({ "lautstaerke": 30 }));
     assert!(m.ansicht().json().contains("\"wert\":\"30\""));
@@ -110,28 +119,33 @@ fn schalter_stellt_ein_und_zeigt_den_neuen_stand() {
     m.ereignis(Ereignis::Eingabe { id: "laut".into(), wert: json!("laut") });
     m.ereignis(Ereignis::Eingabe { id: "laut".into(), wert: json!("400") });
     m.ereignis(Ereignis::Eingabe { id: "an".into(), wert: json!("ja") });
+    m.ereignis(Ereignis::Eingabe { id: "stimme".into(), wert: json!(1) });
     assert_eq!(r.borrow().len(), vorher);
 }
 
 #[test]
 fn fehlt_etwas_steht_ursache_und_naechster_schritt_da_und_der_takt_sieht_nach() {
-    let r = host(true, "fehlt");
+    let r = host(true, "bedarfFehlt");
     let mut m = Figur::default();
     m.ereignis(Ereignis::Start);
     let t = m.ansicht().json();
-    assert!(t.contains("Die Stimme fehlt noch. Nächster Schritt: Im Abschnitt Sprachausgabe nachladen."), "{t}");
+    assert!(t.contains(FEHLT), "{t}");
     m.ereignis(Ereignis::Takt);
-    assert_eq!(namen(&r), vec!["figur_stand", "figur_stand"]);
+    assert_eq!(namen(&r), vec!["sprachausgabe_stand", "sprachausgabe_stand"]);
 }
 
 #[test]
-fn still_ruft_den_host_und_bestaetigt() {
-    let r = host(true, "bereit");
+fn ein_host_ohne_figur_im_stand_zeigt_keine() {
+    // Ein Host, der die Figur nicht kennt, meldet das Feld nicht: dann ist sie aus.
+    ersatz::setzen(
+        |_, _| json!({ "ok": true, "ergebnis": { "einstellung": { "an": true, "stimme": "F1", "lautstaerke": 80 }, "lage": "bereit", "text": "" } }),
+    );
     let mut m = Figur::default();
     m.ereignis(Ereignis::Start);
-    m.ereignis(Ereignis::Knopf { id: "still".into() });
-    assert_eq!(r.borrow().last().unwrap(), &("figur_still".to_string(), json!({})));
-    assert!(m.ansicht().json().contains("Still. Stimme und Figur haben angehalten."));
+    schirm(&mut m, 8);
+    let a = m.ansicht().json();
+    assert!(a.contains("Die Figur ist aus."));
+    assert!(!a.contains("\"art\":\"figur\""));
 }
 
 #[test]
@@ -206,7 +220,7 @@ fn meldung_des_hosts_ueber_die_gezeichnete_figur() {
 #[test]
 fn jede_ansicht_bleibt_im_wortschatz_des_vertrags() {
     let vertrag: Value = jhmod_modul::VERTRAG.parse().unwrap();
-    host(true, "fehlt");
+    host(true, "bedarfFehlt");
     let mut m = Figur::default();
     m.ereignis(Ereignis::Start);
     schirm(&mut m, 8);

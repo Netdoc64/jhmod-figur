@@ -1,8 +1,11 @@
 //! Figur: eine gezeichnete Figur, die Antworten am PC mitspricht.
 //!
 //! Das Modul zeichnet und spricht nicht. Es nennt dem Host in seiner Ansicht eine Figur (Art `figur`, Ansicht 8),
-//! zeigt den Stand und haelt die Schalter, die ein Mensch braucht: an/aus, Still, Lautstaerke. Stimme, Lippenbild
-//! und Zeichner gehoeren dem Host; der Quelltext des Zeichners liegt in diesem Repo unter `zeichner/`.
+//! zeigt den Stand und haelt die Schalter, die ein Mensch braucht: Figur an/aus, Stimme an/aus, Lautstaerke. Stimme,
+//! Lippenbild und Zeichner gehoeren dem Host; der Quelltext des Zeichners liegt in diesem Repo unter `zeichner/`.
+//!
+//! Die Schalter sind die der Sprachausgabe des Hosts (`sprachausgabe_stand`, `sprachausgabe_einstellen`): die Figur
+//! ist dort ein weiteres Feld, kein zweiter Speicher.
 //!
 //! Gebaut mit dem JHMOD-SDK (Crate `jhmod-modul`, ab 5.2):
 //!
@@ -22,25 +25,28 @@ const STIMMUNGEN: &str = include_str!("../daten/stimmungen.json");
 /// Stufen der Lautstaerke in der Ansicht: Wert in Prozent und Wort.
 const LAUT: [(&str, &str); 4] = [("30", "Leise"), ("60", "Mittel"), ("80", "Laut"), ("100", "Sehr laut")];
 
-/// Was der Host mit `figur_stand` meldet.
+/// Was der Host mit `sprachausgabe_stand` meldet.
 #[derive(Debug, Clone, PartialEq)]
 struct Stand {
+    /// Darf die Figur gezeichnet werden? Ein Host, der das Feld nicht kennt, zeichnet keine: dann nein.
     an: bool,
-    /// `bereit` heisst: es fehlt nichts. Alles andere erklaert `text`.
+    /// Liest der Host Antworten vor?
+    stimme: bool,
+    /// `bereit` heisst: der Stimme fehlt nichts. Alles andere erklaert `text` samt naechstem Schritt.
     bereit: bool,
     text: String,
-    naechster: Option<String>,
     lautstaerke: u8,
 }
 
 impl Stand {
     fn aus(v: &Value) -> Option<Stand> {
+        let e = v.get("einstellung")?;
         Some(Stand {
-            an: v.get("an")?.as_bool()?,
+            an: e.get("figur").and_then(Value::as_bool) == Some(true),
+            stimme: e.get("an")?.as_bool()?,
             bereit: v.get("lage").and_then(Value::as_str) == Some("bereit"),
             text: v.get("text").and_then(Value::as_str).unwrap_or("").to_string(),
-            naechster: v.get("naechster").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string),
-            lautstaerke: v.get("lautstaerke").and_then(Value::as_u64).map_or(80, |n| n.min(100) as u8),
+            lautstaerke: e.get("lautstaerke").and_then(Value::as_u64).map_or(80, |n| n.min(100) as u8),
         })
     }
 }
@@ -111,7 +117,7 @@ impl Figur {
     }
 
     fn laden(&mut self) {
-        if let Some(v) = self.rufe("figur_stand", json!({})) {
+        if let Some(v) = self.rufe("sprachausgabe_stand", json!({})) {
             self.stand = Stand::aus(&v);
             if self.stand.is_none() {
                 self.meldung =
@@ -121,7 +127,7 @@ impl Figur {
     }
 
     fn einstellen(&mut self, args: Value) {
-        if let Some(v) = self.rufe("figur_einstellen", args) {
+        if let Some(v) = self.rufe("sprachausgabe_einstellen", args) {
             // Der Host antwortet mit dem neuen Stand; aeltere Hosts nur mit ok, dann nachlesen.
             match Stand::aus(&v) {
                 Some(s) => self.stand = Some(s),
@@ -150,13 +156,18 @@ impl Modul for Figur {
             Ereignis::Takt => {
                 self.geste = None;
                 // Solange etwas fehlt oder laedt, nachsehen; sonst Ruhe.
-                if self.stand.as_ref().is_none_or(|s| s.an && !s.bereit) {
+                if self.stand.as_ref().is_none_or(|s| s.an && s.stimme && !s.bereit) {
                     self.laden();
                 }
             }
             Ereignis::Eingabe { id, wert } if id == "an" => {
                 if let Some(an) = wert.as_bool() {
                     self.gezeichnet = None;
+                    self.einstellen(json!({ "figur": an }));
+                }
+            }
+            Ereignis::Eingabe { id, wert } if id == "stimme" => {
+                if let Some(an) = wert.as_bool() {
                     self.einstellen(json!({ "an": an }));
                 }
             }
@@ -175,11 +186,6 @@ impl Modul for Figur {
                 };
                 self.geste = None;
             }
-            Ereignis::Knopf { id } if id == "still" => {
-                if self.rufe("figur_still", json!({})).is_some() {
-                    self.meldung = Some((Ton::Ok, "Still. Stimme und Figur haben angehalten.".into()));
-                }
-            }
             Ereignis::Knopf { id } if id == "neu" => self.laden(),
             Ereignis::Knopf { id } if id == "probe" => self.probe_offen = !self.probe_offen,
             Ereignis::Knopf { id } => {
@@ -195,7 +201,7 @@ impl Modul for Figur {
         let mut a = Ansicht::neu("Figur");
         let an = self.an();
         a.leiste.push(schalter("an", "Figur an", an));
-        a.leiste.push(knopf("still", "Still").hilfe("Hält Stimme und Figur sofort an").aus(!an).wert());
+        a.leiste.push(schalter("stimme", "Stimme an", self.stand.as_ref().is_some_and(|s| s.stimme)));
 
         if let Some((ton, t)) = &self.meldung {
             a.inhalt.push(hinweis(t.clone(), *ton, Some(&knopf("neu", "Neu laden"))));
@@ -208,8 +214,8 @@ impl Modul for Figur {
         };
         if !stand.an {
             a.inhalt.push(text(
-                "Die Figur ist aus. Mit „Figur an“ erscheint sie hier und spricht die Antworten am PC mit. \
-                 Solange sie aus ist, läuft dafür nichts und es wird nichts geladen.",
+                "Die Figur ist aus. Mit „Figur an“ erscheint sie hier und bewegt sich zu dem, was gerade geschieht. \
+                 Solange sie aus ist, wird nichts gezeichnet.",
                 Ton::Gedaempft,
             ));
             return a;
@@ -230,12 +236,14 @@ impl Modul for Figur {
             ));
         }
 
-        if !stand.bereit {
-            let t = match &stand.naechster {
-                Some(n) => format!("{} Nächster Schritt: {n}", stand.text),
-                None => stand.text.clone(),
-            };
-            a.inhalt.push(hinweis(t, Ton::Warnung, Some(&knopf("neu", "Neu prüfen"))));
+        if !stand.stimme {
+            a.inhalt.push(text(
+                "Die Stimme ist aus: Die Figur steht stumm da, Antworten erscheinen als Text. \
+                 Mit „Stimme an“ liest das Programm Antworten vor.",
+                Ton::Gedaempft,
+            ));
+        } else if !stand.bereit {
+            a.inhalt.push(hinweis(stand.text.clone(), Ton::Warnung, Some(&knopf("neu", "Neu prüfen"))));
         } else if !stand.text.is_empty() {
             a.inhalt.push(text(stand.text.clone(), Ton::Gedaempft));
         }
