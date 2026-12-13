@@ -1,0 +1,280 @@
+// Pruefer fuer Figurdateien im Format VRM (glTF binaer). Reine Datenpruefung: die Datei wird gelesen, vermessen und
+// beurteilt, nie ausgefuehrt, nie gezeichnet, und es wird nichts geladen. Der Pruefer laeuft ueberall, wo es
+// Uint8Array, DataView und TextDecoder gibt.
+//
+// Alle Grenzen und Listen kommen als Wert herein (daten/figur-grenzen.json); in diesem Code steht keine.
+
+import { textArt } from './werte.mjs';
+
+const MAGIE = 0x46546c67; // "glTF"
+const TEIL_JSON = 0x4e4f534a;
+const TEIL_BIN = 0x004e4942;
+const istObjekt = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const liste = (v) => (Array.isArray(v) ? v : []);
+const ganz = (v) => Number.isInteger(v) && v >= 0;
+
+/** Breite und Hoehe eines PNG- oder JPEG-Bildes aus seinem Kopf; `null`, wenn es keines von beiden ist. */
+export function bildmasse(b) {
+  const d = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (b.length >= 24 && d.getUint32(0) === 0x89504e47 && d.getUint32(4) === 0x0d0a1a0a && d.getUint32(12) === 0x49484452) {
+    return { art: 'image/png', breite: d.getUint32(16), hoehe: d.getUint32(20) };
+  }
+  if (b.length >= 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 <= b.length) {
+      if (b[i] !== 0xff) return null;
+      const m = b[i + 1];
+      if (m === 0xff) { i += 1; continue; }
+      if (m === 0xd8 || (m >= 0xd0 && m <= 0xd7) || m === 0x01) { i += 2; continue; }
+      const laenge = d.getUint16(i + 2);
+      if (laenge < 2) return null;
+      // Bildkopf: C0 bis CF ohne C4 (Tabellen), C8 (reserviert) und CC (Rechenart).
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+        return { art: 'image/jpeg', breite: d.getUint16(i + 7), hoehe: d.getUint16(i + 5) };
+      }
+      i += 2 + laenge;
+    }
+  }
+  return null;
+}
+
+function zerlege(bytes, g, nein) {
+  if (bytes.length < 20) return nein('kaputt', '', 'Die Datei ist zu kurz für eine Figurdatei.');
+  const d = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (d.getUint32(0, true) !== MAGIE) return nein('kaputt', '', 'Die Datei ist keine binäre glTF-Datei (VRM).');
+  if (d.getUint32(4, true) !== 2) return nein('kaputt', '', 'Nur glTF 2 wird gelesen.');
+  if (d.getUint32(8, true) !== bytes.length) return nein('kaputt', '', 'Die Datei ist abgeschnitten oder trägt Anhänge: ihre Länge stimmt nicht mit der Angabe im Kopf.');
+  let ort = 12;
+  let json = null;
+  let bin = null;
+  let nr = 0;
+  while (ort + 8 <= bytes.length) {
+    const laenge = d.getUint32(ort, true);
+    const art = d.getUint32(ort + 4, true);
+    const ab = ort + 8;
+    if (ab + laenge > bytes.length) return nein('kaputt', '', 'Ein Teil der Datei reicht über ihr Ende hinaus.');
+    if (nr === 0 && art !== TEIL_JSON) return nein('kaputt', '', 'Der erste Teil der Datei ist nicht die Beschreibung.');
+    if (nr === 0) json = bytes.subarray(ab, ab + laenge);
+    else if (nr === 1 && art === TEIL_BIN) bin = bytes.subarray(ab, ab + laenge);
+    else return nein('dateiart', '', 'Die Datei enthält einen Teil unbekannter Art.');
+    ort = ab + laenge;
+    nr += 1;
+  }
+  if (ort !== bytes.length || !json) return nein('kaputt', '', 'Die Teile der Datei füllen sie nicht genau aus.');
+  if (json.length > g.jsonMax_bytes) return nein('groesse', '', `Die Beschreibung in der Datei ist größer als ${g.jsonMax_bytes} Bytes.`);
+  let gltf;
+  try {
+    gltf = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(json));
+  } catch {
+    return nein('kaputt', '', 'Die Beschreibung in der Datei ist kein lesbares JSON.');
+  }
+  if (!istObjekt(gltf)) return nein('kaputt', '', 'Die Beschreibung in der Datei ist kein Objekt.');
+  return { gltf, bin: bin ?? new Uint8Array(0) };
+}
+
+/** Geht durch alle Texte der Beschreibung: Adressen, Programmtext, Tiefe, Laenge, Verweise `uri`, Erweiterungen. */
+function durchsuche(gltf, grenzen, nein) {
+  const g = grenzen.vrm;
+  const erweiterungen = new Set();
+  const gemeldet = new Set();
+  const einmal = (code, stelle, text) => {
+    if (gemeldet.has(`${code}:${stelle}`)) return;
+    gemeldet.add(`${code}:${stelle}`);
+    nein(code, stelle, text);
+  };
+  const gang = (v, pfad, tiefe, frei) => {
+    if (tiefe > g.tiefeMax) return einmal('kaputt', pfad, `Die Beschreibung ist tiefer verschachtelt als ${g.tiefeMax} Ebenen.`);
+    if (typeof v === 'string') {
+      if (v.length > g.zeichenketteMax) return einmal('groesse', pfad, `Ein Text ist länger als ${g.zeichenketteMax} Zeichen.`);
+      const art = textArt(v, grenzen.zeichenkette);
+      if (art === 'skript') einmal('skript', pfad, 'Ein Text der Datei enthält Programmtext.');
+      else if (art === 'adresse' && !frei) einmal('adresse', pfad, 'Ein Text der Datei nennt eine Adresse.');
+      return undefined;
+    }
+    if (Array.isArray(v)) return v.forEach((x, i) => gang(x, `${pfad}[${i}]`, tiefe + 1, frei));
+    if (!istObjekt(v)) return undefined;
+    for (const [k, x] of Object.entries(v)) {
+      const p = pfad ? `${pfad}.${k}` : k;
+      if (k === 'uri') einmal('adresse', p, 'Die Datei verweist auf Inhalte außerhalb ihrer selbst. Alles muss in der Datei liegen.');
+      else if (k === 'extensions' && istObjekt(x)) {
+        Object.keys(x).forEach((n) => erweiterungen.add(n));
+        gang(x, p, tiefe + 1, frei);
+      } else gang(x, p, tiefe + 1, frei || g.adressfelder.includes(k));
+    }
+    return undefined;
+  };
+  gang(gltf, '', 0, false);
+  for (const n of [...liste(gltf.extensionsUsed), ...liste(gltf.extensionsRequired)]) if (typeof n === 'string') erweiterungen.add(n);
+
+  const skript = new RegExp(g.skriptNamenMuster, 'i');
+  for (const n of erweiterungen) {
+    if (g.erweiterungenErlaubt.includes(n)) continue;
+    if (g.skriptErweiterungen.includes(n) || skript.test(n)) nein('skript', `extensions.${n}`, `Die Erweiterung ${n} kann Abfolgen oder Programme tragen. Eine Figur ist nur Daten.`);
+    else nein('erweiterung', `extensions.${n}`, `Die Erweiterung ${n} steht nicht in der Liste der erlaubten.`);
+  }
+}
+
+function vermesse(gltf, bin, g, nein) {
+  const sichten = liste(gltf.bufferViews);
+  const zugriffe = liste(gltf.accessors);
+  const puffer = liste(gltf.buffers);
+  if (puffer.length > 1) nein('adresse', 'buffers', 'Die Datei nennt mehr als einen Datenteil. Alles muss im einen Teil der Datei liegen.');
+  if (puffer.length === 1 && (!ganz(puffer[0]?.byteLength) || puffer[0].byteLength > bin.length)) {
+    nein('kaputt', 'buffers[0]', 'Der Datenteil ist kürzer als angegeben.');
+  }
+  const sicht = (i, stelle) => {
+    const s = sichten[i];
+    const ab = s?.byteOffset ?? 0;
+    if (!istObjekt(s) || (s.buffer ?? 0) !== 0 || !ganz(ab) || !ganz(s.byteLength) || ab + s.byteLength > bin.length) {
+      nein('kaputt', stelle, 'Ein Verweis zeigt neben den Datenteil der Datei.');
+      return null;
+    }
+    return bin.subarray(ab, ab + s.byteLength);
+  };
+  sichten.forEach((_, i) => sicht(i, `bufferViews[${i}]`));
+
+  const masse = { dreiecke: 0, knoten: liste(gltf.nodes).length, knochen: 0, netze: liste(gltf.meshes).length, texturen: liste(gltf.images).length, groessteTextur: 0, texel: 0 };
+  const anzahl = (i) => (ganz(zugriffe[i]?.count) ? zugriffe[i].count : 0);
+  for (const netz of liste(gltf.meshes)) {
+    for (const teil of liste(netz?.primitives)) {
+      const art = teil?.mode ?? 4;
+      const punkte = teil?.indices !== undefined ? anzahl(teil.indices) : anzahl(teil?.attributes?.POSITION);
+      // Dreiecksliste: drei Punkte je Dreieck; Streifen und Faecher: ein Dreieck je weiterem Punkt.
+      masse.dreiecke += art === 4 ? Math.floor(punkte / 3) : art === 5 || art === 6 ? Math.max(0, punkte - 2) : 0;
+    }
+  }
+  for (const haut of liste(gltf.skins)) masse.knochen = Math.max(masse.knochen, liste(haut?.joints).length);
+
+  liste(gltf.images).forEach((bild, i) => {
+    const stelle = `images[${i}]`;
+    if (!istObjekt(bild) || !ganz(bild.bufferView)) return nein('kaputt', stelle, 'Ein Bild liegt nicht in der Datei.');
+    if (!g.bildarten.includes(bild.mimeType)) return nein('dateiart', stelle, `Bilder der Art ${String(bild.mimeType).slice(0, 40)} sind nicht erlaubt. Erlaubt: ${g.bildarten.join(', ')}.`);
+    const b = sicht(bild.bufferView, stelle);
+    if (!b) return undefined;
+    const m = bildmasse(b);
+    if (!m || m.art !== bild.mimeType) return nein('dateiart', stelle, 'Der Inhalt eines Bildes passt nicht zu seiner angegebenen Art.');
+    if (m.breite < 1 || m.hoehe < 1) return nein('kaputt', stelle, 'Ein Bild hat keine Fläche.');
+    masse.groessteTextur = Math.max(masse.groessteTextur, m.breite, m.hoehe);
+    masse.texel += m.breite * m.hoehe;
+    if (m.breite > g.texturMax_px || m.hoehe > g.texturMax_px) nein('textur', stelle, `Ein Bild ist ${m.breite} × ${m.hoehe} Bildpunkte groß. Erlaubt sind höchstens ${g.texturMax_px} je Kante.`);
+    return undefined;
+  });
+
+  const zu = (wert, max, code, text) => { if (wert > max) nein(code, '', `${text}: ${wert}, erlaubt sind höchstens ${max}.`); };
+  zu(masse.dreiecke, g.dreieckeMax, 'dreiecke', 'Dreiecke');
+  zu(masse.knoten, g.knotenMax, 'knoten', 'Knoten');
+  zu(masse.knochen, g.knochenMax, 'knochen', 'Knochen');
+  zu(masse.netze, g.netzeMax, 'netze', 'Netze');
+  zu(masse.texturen, g.texturenMax, 'textur', 'Bilder');
+  zu(masse.texel, g.texelMax, 'textur', 'Bildpunkte aller Bilder zusammen');
+  return masse;
+}
+
+function leseRechte(gltf, g) {
+  const erw = istObjekt(gltf.extensions) ? gltf.extensions : {};
+  const art = istObjekt(erw.VRMC_vrm) ? 'vrm1' : istObjekt(erw.VRM) ? 'vrm0' : null;
+  if (!art) return null;
+  const wurzel = art === 'vrm1' ? erw.VRMC_vrm : erw.VRM;
+  const meta = istObjekt(wurzel.meta) ? wurzel.meta : {};
+  const tafel = g.rechte[art];
+  const rechte = {};
+  for (const [recht, regel] of Object.entries(tafel)) {
+    const roh = regel.feld ? meta[regel.feld] : undefined;
+    const schluessel = typeof roh === 'string' || typeof roh === 'boolean' ? String(roh) : '';
+    rechte[recht] = Object.hasOwn(regel.werte, schluessel) ? regel.werte[schluessel] : regel.sonst;
+    if (regel.nieBei && regel.nieBei.werte.includes(meta[regel.nieBei.feld])) rechte[recht] = regel.sonst;
+  }
+  const text = (v) => (typeof v === 'string' ? v.slice(0, 200) : '');
+  const urheber = meta[g.rechte.urheber[art]];
+  const angaben = {
+    name: text(meta[g.rechte.name[art]]),
+    urheber: liste(Array.isArray(urheber) ? urheber : [urheber]).map(text).filter(Boolean).slice(0, 8),
+    // Adressen werden angezeigt und nie geladen.
+    lizenzAdresse: text(meta.licenseUrl),
+    weitereAdresse: text(meta.otherLicenseUrl ?? meta.otherPermissionUrl),
+  };
+
+  const namen = new Set();
+  for (const netz of liste(gltf.meshes)) {
+    for (const n of liste(netz?.extras?.targetNames)) namen.add(n);
+    for (const teil of liste(netz?.primitives)) for (const n of liste(teil?.extras?.targetNames)) namen.add(n);
+  }
+  const formen = art === 'vrm1'
+    ? Object.keys(istObjekt(wurzel.expressions?.preset) ? wurzel.expressions.preset : {})
+    : liste(wurzel.blendShapeMaster?.blendShapeGroups).map((e) => String(e?.presetName ?? '').toLowerCase());
+  return { art, fassung: art === 'vrm1' ? '1.0' : '0.x', rechte, angaben, namen, formen };
+}
+
+/**
+ * Prueft eine Figurdatei. `bytes` ist die ganze Datei als Uint8Array.
+ * - `absicht`: Liste aus `teilen`, `abgewandelt_teilen`, `verkauf`, `ab18` (Namen aus den Grenzen): was die
+ *   Einreichung mit der Figur vorhat. Erlaubt die Datei es nicht, wird sie mit dem Code `lizenz` abgewiesen.
+ *   Ohne Absicht (eigener Gebrauch auf dem eigenen Rechner) weist keine Rechte-Angabe ab.
+ * - `gesichtswerte`: die 52 Namen (format/gesichtswerte.json, Feld `namen`), um die Mimik einzuschaetzen.
+ *
+ * Liefert `{ ok, befunde, hinweise, vrm, rechte, folgen, angaben, masse, mimik }`. Wirft nie.
+ *
+ * Codes: `groesse`, `kaputt`, `dateiart`, `adresse`, `skript`, `erweiterung`, `textur`, `dreiecke`, `knoten`,
+ * `knochen`, `netze`, `kein_vrm`, `lizenz`.
+ */
+export function pruefeVrm(bytes, grenzen, { absicht = [], gesichtswerte = [] } = {}) {
+  const g = grenzen.vrm;
+  const befunde = [];
+  const hinweise = [];
+  const nein = (code, stelle, text) => {
+    befunde.push({ code, stelle, text });
+    return null;
+  };
+  const antwort = (mehr = {}) => ({ ok: befunde.length === 0, befunde, hinweise, ...mehr });
+  try {
+    if (!(bytes instanceof Uint8Array)) {
+      nein('kaputt', '', 'Erwartet wird die Datei als Bytes.');
+      return antwort();
+    }
+    if (bytes.length > g.dateiMax_bytes) {
+      nein('groesse', '', `Die Datei hat ${bytes.length} Bytes. Erlaubt sind höchstens ${g.dateiMax_bytes}.`);
+      return antwort();
+    }
+    const teile = zerlege(bytes, g, nein);
+    if (!teile) return antwort();
+    const { gltf, bin } = teile;
+
+    durchsuche(gltf, grenzen, nein);
+    const masse = { bytes: bytes.length, ...vermesse(gltf, bin, g, nein) };
+    const r = leseRechte(gltf, g);
+    if (!r) {
+      nein('kein_vrm', 'extensions', 'Die Datei trägt keine Angaben einer VRM-Figur (Rechte, Urheber). Ohne sie wird keine Figur angenommen.');
+      return antwort({ masse });
+    }
+
+    for (const a of liste(absicht)) {
+      const regeln = g.absicht[a];
+      if (!Array.isArray(regeln)) {
+        nein('lizenz', a, 'Diese Absicht kennt der Prüfer nicht.');
+        continue;
+      }
+      for (const regel of regeln) {
+        if (!regel.braucht.includes(r.rechte[regel.recht])) {
+          nein('lizenz', regel.recht, `Die Einreichung widerspricht den Rechten in der Datei (${a}): ${g.folgen[regel.recht]?.[r.rechte[regel.recht]] ?? regel.recht}`);
+        }
+      }
+    }
+    if (liste(absicht).length && r.rechte.nennung === 'ja' && !r.angaben.urheber.length) {
+      nein('lizenz', 'urheber', 'Die Datei verlangt die Nennung des Urhebers, nennt aber keinen.');
+    }
+    const folgen = Object.entries(r.rechte).map(([recht, wert]) => g.folgen[recht]?.[wert]).filter(Boolean);
+
+    const fehlen = gesichtswerte.filter((n) => !r.namen.has(n)).length;
+    const mund = g.mundformen[r.art].every((n) => r.formen.includes(n));
+    const mimik = gesichtswerte.length && fehlen === 0 ? 'voll' : mund ? 'grob' : 'keine';
+    if (mimik === 'grob') hinweise.push('Der Figur fehlen feine Gesichtswerte. Der Mund folgt den fünf Mundformen der Datei; die Mimik wird gröber.');
+    if (mimik === 'keine') hinweise.push('Die Figur hat weder die feinen Gesichtswerte noch die fünf Mundformen. Ihr Mund kann nicht mitsprechen.');
+    if (!r.angaben.lizenzAdresse && r.art === 'vrm1') hinweise.push('Die Datei nennt keine Lizenz. Es gelten die strengsten Vorgaben.');
+
+    return antwort({ vrm: r.fassung, rechte: r.rechte, folgen, angaben: r.angaben, masse, mimik });
+  } catch {
+    // Kein Sonderfall soll den Aufrufer treffen: was sich nicht lesen laesst, ist kaputt.
+    nein('kaputt', '', 'Die Datei lässt sich nicht lesen.');
+    return antwort();
+  }
+}
