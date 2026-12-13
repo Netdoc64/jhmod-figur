@@ -1,4 +1,4 @@
-// Liest eine Figurdatei im Format VRM (glTF binaer) in ein Modell fuer den Zeichner: Knoten, Netze, Haeute, Stoffe,
+// Liest eine Figurdatei (VRM 1.0, VRM 0.x oder glTF binaer ohne VRM-Angaben) in ein Modell fuer den Zeichner: Knoten, Netze, Haeute, Stoffe,
 // Bilder, Knochen und Ausdruecke. Reines Lesen: nichts wird ausgefuehrt, nichts geladen, keiner Adresse gefolgt.
 //
 // Gedacht fuer Dateien, die der Pruefer (pruefer/vrm.mjs) angenommen hat; `laden.mjs` haelt diese Reihenfolge ein.
@@ -45,19 +45,32 @@ function teile(bytes) {
   return { gltf, bin };
 }
 
+/** Ein Knotenname, wie ihn die Namenstafel vergleicht: klein, nur Buchstaben und Ziffern, ohne Vorsilbe. */
+export function knochenName(name, tafel) {
+  let n = String(name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  for (let weiter = true; weiter;) {
+    weiter = false;
+    for (const v of liste(tafel?.vorsilben)) if (v && n.length > v.length && n.startsWith(v)) { n = n.slice(v.length); weiter = true; }
+  }
+  return n;
+}
+
 /**
- * Liest die Datei. `grenzen` ist der Abschnitt `vrm` aus daten/zeichner-grenzen.json.
- * Liefert `{ modell }` oder `{ fehler }`.
+ * Liest die Datei. `grenzen` ist der Abschnitt `vrm` aus daten/zeichner-grenzen.json (fuer diesen Rechner: siehe
+ * `grenzenFuerRechner` in laden.mjs). `knochenNamen` ist daten/knochen-namen.json; ohne sie findet der Leser in einer
+ * Datei ohne VRM-Angaben keine Knochen, und die Figur steht still.
+ * Liefert `{ modell }` oder `{ fehler }`. `modell.hinweise` nennt, was fuer diesen Rechner weggelassen wurde.
  */
-export function leseVrm(bytes, grenzen) {
+export function leseVrm(bytes, grenzen, { knochenNamen = null } = {}) {
   try {
-    return { modell: lese(bytes, grenzen) };
+    return { modell: lese(bytes, grenzen, knochenNamen) };
   } catch (e) {
     return { fehler: e instanceof Lesefehler ? e.message : 'Die Figurdatei lässt sich nicht lesen.' };
   }
 }
 
-function lese(bytes, grenzen) {
+function lese(bytes, grenzen, knochenNamen) {
+  const ausgelassen = { teile: 0, punkte: 0, formen: 0 };
   if (!(bytes instanceof Uint8Array) || bytes.length < 20) nein('Die Datei ist zu kurz für eine Figurdatei.');
   const { gltf, bin } = teile(bytes);
   const sichten = liste(gltf.bufferViews);
@@ -134,7 +147,9 @@ function lese(bytes, grenzen) {
     return ganz(t?.source) && t.source < bilder.length && (verweis.texCoord ?? 0) === 0 ? t.source : -1;
   };
   const stoffe = liste(gltf.materials).map((m) => {
-    const p = istObjekt(m?.pbrMetallicRoughness) ? m.pbrMetallicRoughness : {};
+    // Aeltere Stoffe nennen Farbe und Bild in einer Erweiterung; gelesen wird davon nur die Grundfarbe.
+    const alt = m?.extensions?.KHR_materials_pbrSpecularGlossiness;
+    const p = istObjekt(m?.pbrMetallicRoughness) ? m.pbrMetallicRoughness : istObjekt(alt) ? { baseColorFactor: alt.diffuseFactor, baseColorTexture: alt.diffuseTexture } : {};
     const art = ['OPAQUE', 'MASK', 'BLEND'].includes(m?.alphaMode) ? m.alphaMode : 'OPAQUE';
     return {
       farbe: zahlen(p.baseColorFactor, 4, [1, 1, 1, 1]).map((x) => Math.min(Math.max(x, 0), 1)),
@@ -156,10 +171,12 @@ function lese(bytes, grenzen) {
       if ((teil?.mode ?? 4) !== 4) continue; // nur Dreieckslisten werden gezeichnet
       const a = istObjekt(teil.attributes) ? teil.attributes : {};
       if (!ganz(a.POSITION)) continue;
+      // Was nicht mehr in das Budget dieses Rechners passt, wird weggelassen, nicht abgewiesen.
+      const zahl = ganz(zugriffe[a.POSITION]?.count) ? zugriffe[a.POSITION].count : 0;
+      if (!(punkteGesamt + zahl <= grenzen.punkteMax)) { ausgelassen.teile += 1; ausgelassen.punkte += zahl; continue; }
       const punkte = zugriff(a.POSITION, 'VEC3');
       const n = punkte.length / 3;
       punkteGesamt += n;
-      if (punkteGesamt > grenzen.punkteMax) nein('Die Figur hat zu viele Punkte.');
       const verweise = ganz(teil.indices) ? zugriff(teil.indices, 'SCALAR', true) : Uint32Array.from({ length: n }, (_, i) => i);
       for (const v of verweise) if (v >= n) nein('Ein Dreieck der Figur zeigt auf einen Punkt, den es nicht gibt.');
       const gelenke = ganz(a.JOINTS_0) && ganz(a.WEIGHTS_0) ? Uint16Array.from(zugriff(a.JOINTS_0, 'VEC4', true)) : null;
@@ -176,8 +193,9 @@ function lese(bytes, grenzen) {
         const stellen = [];
         for (let i = 0; i < n; i++) if (d[i * 3] !== 0 || d[i * 3 + 1] !== 0 || d[i * 3 + 2] !== 0) stellen.push(i);
         // Je Netz sind Punkte und Formen begrenzt, ihr Produkt ueber alle Netzteile nicht: hier die Summe.
+        // Ueber dem Budget dieses Rechners bleibt die Form leer: die Figur wird gezeichnet, dieser Zug fehlt.
+        if (!(formpunkteGesamt + stellen.length <= grenzen.formpunkteMax)) { ausgelassen.formen += 1; return { stellen: new Uint32Array(0), delta: new Float32Array(0) }; }
         formpunkteGesamt += stellen.length;
-        if (!(formpunkteGesamt <= grenzen.formpunkteMax)) nein('Die Formen der Figur bewegen zusammen zu viele Punkte.');
         const delta = new Float32Array(stellen.length * 3);
         stellen.forEach((p, k) => delta.set(d.subarray(p * 3, p * 3 + 3), k * 3));
         return { stellen: Uint32Array.from(stellen), delta };
@@ -214,12 +232,21 @@ function lese(bytes, grenzen) {
 
   // ── VRM: Knochen und Ausdruecke ──────────────────────────────────────────────────────────────────────────────
   const erw = istObjekt(gltf.extensions) ? gltf.extensions : {};
-  const art = istObjekt(erw.VRMC_vrm) ? 'vrm1' : istObjekt(erw.VRM) ? 'vrm0' : null;
-  if (!art) nein('Die Datei trägt keine Angaben einer VRM-Figur.');
-  const wurzel = art === 'vrm1' ? erw.VRMC_vrm : erw.VRM;
+  const art = istObjekt(erw.VRMC_vrm) ? 'vrm1' : istObjekt(erw.VRM) ? 'vrm0' : 'glb';
+  const wurzel = art === 'vrm1' ? erw.VRMC_vrm : art === 'vrm0' ? erw.VRM : {};
   const knochen = {};
   const merke = (name, nr) => { if (typeof name === 'string' && ganz(nr) && nr < knoten.length) knochen[name] = nr; };
-  if (art === 'vrm1') for (const [name, e] of Object.entries(istObjekt(wurzel.humanoid?.humanBones) ? wurzel.humanoid.humanBones : {})) merke(name, e?.node);
+  if (art === 'glb') {
+    // Ohne VRM-Angaben: Knochen am Namen des Knotens (Namenstafel). Ein Knoten einer Haut geht vor.
+    const inHaut = new Set(haeute.flatMap((h) => h.gelenke));
+    const vereinfacht = knoten.map((k) => knochenName(k.name, knochenNamen));
+    for (const [name, namen] of Object.entries(istObjekt(knochenNamen?.knochen) ? knochenNamen.knochen : {})) {
+      const gesucht = new Set(liste(namen).map((n) => knochenName(n, null)));
+      const treffer = folge.filter((i) => vereinfacht[i] && gesucht.has(vereinfacht[i]));
+      const nr = treffer.find((i) => inHaut.has(i)) ?? treffer[0];
+      if (nr !== undefined) merke(name, nr);
+    }
+  } else if (art === 'vrm1') for (const [name, e] of Object.entries(istObjekt(wurzel.humanoid?.humanBones) ? wurzel.humanoid.humanBones : {})) merke(name, e?.node);
   else for (const e of liste(wurzel.humanoid?.humanBones)) merke(e?.bone, e?.node);
 
   const ausdruecke = [];
@@ -227,7 +254,9 @@ function lese(bytes, grenzen) {
     if (typeof name !== 'string' || !name || ausdruecke.length >= grenzen.ausdrueckeMax) return;
     ausdruecke.push({ name: name.slice(0, 64), vorgabe, binden: binden.filter((b) => b.netz >= 0 && b.netz < netze.length && ganz(b.form) && b.form < netze[b.netz].formen && Number.isFinite(b.gewicht)) });
   };
-  if (art === 'vrm1') {
+  if (art === 'glb') {
+    // Keine Ausdruecke in der Datei: die Formen gehen ueber ihre Namen (ausdruck.mjs).
+  } else if (art === 'vrm1') {
     for (const [gruppe, vorgabe] of [['preset', true], ['custom', false]]) {
       for (const [name, e] of Object.entries(istObjekt(wurzel.expressions?.[gruppe]) ? wurzel.expressions[gruppe] : {})) {
         binde(name, vorgabe, liste(e?.morphTargetBinds).map((b) => ({ netz: knoten[b?.node]?.netz ?? -1, form: b?.index, gewicht: b?.weight })));
@@ -264,8 +293,11 @@ function lese(bytes, grenzen) {
       }
     }
   });
-  if (!Number.isFinite(kasten.min[0])) nein('Die Figur hat kein Netz, das sich zeichnen lässt.');
+  if (!Number.isFinite(kasten.min[0])) nein(ausgelassen.teile ? 'Die Figur ist für diesen Rechner zu groß: kein Teil passt in den Speicher, den der Zeichner hier nimmt.' : 'Die Figur hat kein Netz, das sich zeichnen lässt.');
   if (!(kasten.max[1] - kasten.min[1] > 1e-6)) nein('Die Figur hat keine Höhe.');
 
-  return { art, knoten, folge, netze, haeute, stoffe, bilder, knochen, ausdruecke, kasten, ruhe: welt };
+  const hinweise = [];
+  if (ausgelassen.teile) hinweise.push(`Für diesen Rechner hat der Zeichner ${ausgelassen.teile} Teile der Figur weggelassen (${ausgelassen.punkte} Punkte).`);
+  if (ausgelassen.formen) hinweise.push(`Für diesen Rechner hat der Zeichner ${ausgelassen.formen} Formen der Figur weggelassen.`);
+  return { art, knoten, folge, netze, haeute, stoffe, bilder, knochen, ausdruecke, kasten, ruhe: welt, hinweise, ausgelassen };
 }

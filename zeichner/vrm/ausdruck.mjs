@@ -6,6 +6,18 @@
 const klein = (s) => String(s).toLowerCase();
 
 /**
+ * Der Name einer Form, wie er verglichen wird: ohne den Teil vor dem letzten Trenner (`Netz.Form`), Endungen fuer
+ * die Seite ausgeschrieben, klein. Die Regeln stehen in der Tafel (`formnamen`).
+ */
+export function formName(name, regeln) {
+  let n = String(name ?? '');
+  for (const t of regeln?.trenner ?? []) if (t && n.includes(t)) n = n.slice(n.lastIndexOf(t) + t.length);
+  n = n.toLowerCase();
+  for (const [ende, lang] of regeln?.endungen ?? []) if (n.endsWith(ende)) { n = n.slice(0, -ende.length) + lang; break; }
+  return n;
+}
+
+/**
  * - `modell`: aus `leseVrm` (Netze mit `formNamen`, `ausdruecke`, `art`).
  * - `namen`: die 52 Namen in der Reihenfolge des Zeichners.
  * - `tafel`: daten/vrm-ausdruecke.json.
@@ -18,6 +30,15 @@ export function erzeugeAbbildung(modell, namen, tafel) {
   const stelle = new Map(namen.map((n, i) => [n, i]));
   const uebersetzt = (name) => (modell.art === 'vrm0' ? tafel.vrm0[klein(name)] ?? name : name);
   const ausdruck = new Map();
+  const form = (f) => formName(f, tafel.formnamen);
+  // Eine Datei ohne VRM-Angaben hat keine Ausdruecke: bekannte Formnamen (Mundformen, Blinzeln) zaehlen als solche.
+  if (modell.art === 'glb') {
+    for (const [roh, name] of Object.entries(tafel.formAlsAusdruck?.namen ?? {})) {
+      const binden = [];
+      modell.netze.forEach((netz, i) => netz.formNamen.forEach((f, j) => { if (form(f) === klein(roh)) binden.push({ netz: i, form: j, gewicht: 1 }); }));
+      if (binden.length && !ausdruck.has(klein(name))) ausdruck.set(klein(name), binden);
+    }
+  }
   for (const a of modell.ausdruecke) if (a.binden.length && !ausdruck.has(klein(uebersetzt(a.name)))) ausdruck.set(klein(uebersetzt(a.name)), a.binden);
 
   // Direkt: ein Ausdruck mit dem Namen des Werts, sonst jede Form, die so heisst.
@@ -27,7 +48,7 @@ export function erzeugeAbbildung(modell, namen, tafel) {
     let binden = ausdruck.get(klein(n));
     if (!binden) {
       binden = [];
-      modell.netze.forEach((netz, i) => netz.formNamen.forEach((f, j) => { if (klein(f) === klein(n)) binden.push({ netz: i, form: j, gewicht: 1 }); }));
+      modell.netze.forEach((netz, i) => netz.formNamen.forEach((f, j) => { if (form(f) === klein(n)) binden.push({ netz: i, form: j, gewicht: 1 }); }));
     }
     if (!binden.length) continue;
     direkt.add(n);

@@ -1,4 +1,4 @@
-// Pruefer fuer Figurdateien im Format VRM (glTF binaer). Reine Datenpruefung: die Datei wird gelesen, vermessen und
+// Pruefer fuer Figurdateien: VRM 1.0, VRM 0.x und glTF binaer ohne VRM-Angaben (GLB). Reine Datenpruefung: die Datei wird gelesen, vermessen und
 // beurteilt, nie ausgefuehrt, nie gezeichnet, und es wird nichts geladen. Der Pruefer laeuft ueberall, wo es
 // Uint8Array, DataView und TextDecoder gibt.
 //
@@ -109,12 +109,13 @@ function durchsuche(gltf, grenzen, nein) {
   const skript = new RegExp(g.skriptNamenMuster, 'i');
   for (const n of erweiterungen) {
     if (g.erweiterungenErlaubt.includes(n)) continue;
+    if (istObjekt(g.nichtLesbar) && typeof g.nichtLesbar[n] === 'string') { nein('gepackt', `extensions.${n}`, g.nichtLesbar[n]); continue; }
     if (g.skriptErweiterungen.includes(n) || skript.test(n)) nein('skript', `extensions.${n}`, `Die Erweiterung ${n} kann Abfolgen oder Programme tragen. Eine Figur ist nur Daten.`);
     else nein('erweiterung', `extensions.${n}`, `Die Erweiterung ${n} steht nicht in der Liste der erlaubten.`);
   }
 }
 
-function vermesse(gltf, bin, g, nein) {
+function vermesse(gltf, bin, g, nein, gross) {
   const sichten = liste(gltf.bufferViews);
   const zugriffe = liste(gltf.accessors);
   const puffer = liste(gltf.buffers);
@@ -156,11 +157,11 @@ function vermesse(gltf, bin, g, nein) {
     if (m.breite < 1 || m.hoehe < 1) return nein('kaputt', stelle, 'Ein Bild hat keine Fläche.');
     masse.groessteTextur = Math.max(masse.groessteTextur, m.breite, m.hoehe);
     masse.texel += m.breite * m.hoehe;
-    if (m.breite > g.texturMax_px || m.hoehe > g.texturMax_px) nein('textur', stelle, `Ein Bild ist ${m.breite} × ${m.hoehe} Bildpunkte groß. Erlaubt sind höchstens ${g.texturMax_px} je Kante.`);
+    if (m.breite > g.texturMax_px || m.hoehe > g.texturMax_px) gross('textur', stelle, `Ein Bild ist ${m.breite} × ${m.hoehe} Bildpunkte groß, die Schwelle liegt bei ${g.texturMax_px} je Kante.`);
     return undefined;
   });
 
-  const zu = (wert, max, code, text) => { if (wert > max) nein(code, '', `${text}: ${wert}, erlaubt sind höchstens ${max}.`); };
+  const zu = (wert, max, code, text) => { if (wert > max) gross(code, '', `${text}: ${wert}, die Schwelle liegt bei ${max}.`); };
   zu(masse.dreiecke, g.dreieckeMax, 'dreiecke', 'Dreiecke');
   zu(masse.knoten, g.knotenMax, 'knoten', 'Knoten');
   zu(masse.knochen, g.knochenMax, 'knochen', 'Knochen');
@@ -205,19 +206,65 @@ function leseRechte(gltf, g) {
   return { art, fassung: art === 'vrm1' ? '1.0' : '0.x', rechte, angaben, namen, formen };
 }
 
+const TEXT = (v) => (typeof v === 'string' ? v.slice(0, 200) : '');
+
+/** Der Wert an einem Pfad der Beschreibung (Liste von Namen), oder undefined. */
+function amPfad(gltf, pfad) {
+  let v = gltf;
+  for (const k of liste(pfad)) v = istObjekt(v) ? v[k] : undefined;
+  return v;
+}
+
+/**
+ * Eine glTF-Datei ohne VRM-Angaben. Rechte stehen nicht in der Datei: sie nennt der Mensch (`mensch.rechte`), und was
+ * er nicht nennt, gilt als das Strengere. Was die Datei ueber sich sagt (Titel, Urheber, Lizenz als Text), wird nur
+ * angezeigt.
+ */
+function leseGlb(gltf, g, mensch) {
+  const tafel = g.glb;
+  const m = istObjekt(mensch) ? mensch : {};
+  const genannt = istObjekt(m.rechte) ? m.rechte : {};
+  const rechte = {};
+  for (const [recht, regel] of Object.entries(tafel.rechte)) rechte[recht] = regel.werte.includes(genannt[recht]) ? genannt[recht] : regel.sonst;
+  const erster = (feld) => { for (const pfad of liste(tafel.angaben[feld])) { const t = TEXT(amPfad(gltf, pfad)); if (t) return t; } return ''; };
+  const eigen = (feld) => TEXT(m[feld]);
+  const urheber = liste(Array.isArray(m.urheber) ? m.urheber : [m.urheber]).map(TEXT).filter(Boolean);
+  const angaben = {
+    name: eigen('name') || erster('name'),
+    urheber: (urheber.length ? urheber : [erster('urheber')].filter(Boolean)).slice(0, 8),
+    lizenzAdresse: '',
+    weitereAdresse: '',
+    // Freie Texte, nur zur Anzeige; nichts davon wird geladen.
+    lizenz: eigen('lizenz') || erster('lizenz'),
+    quelle: eigen('quelle') || erster('quelle'),
+    vermerk: erster('vermerk'),
+  };
+  const namen = new Set();
+  for (const netz of liste(gltf.meshes)) {
+    for (const n of liste(netz?.extras?.targetNames)) namen.add(n);
+    for (const teil of liste(netz?.primitives)) for (const n of liste(teil?.extras?.targetNames)) namen.add(n);
+  }
+  return { art: 'glb', fassung: null, rechte, angaben, namen, formen: [], vomMenschen: Object.keys(tafel.rechte).filter((r) => tafel.rechte[r].werte.includes(genannt[r])) };
+}
+
 /**
  * Prueft eine Figurdatei. `bytes` ist die ganze Datei als Uint8Array.
  * - `absicht`: Liste aus `teilen`, `abgewandelt_teilen`, `verkauf`, `ab18` (Namen aus den Grenzen): was die
  *   Einreichung mit der Figur vorhat. Erlaubt die Datei es nicht, wird sie mit dem Code `lizenz` abgewiesen.
  *   Ohne Absicht (eigener Gebrauch auf dem eigenen Rechner) weist keine Rechte-Angabe ab.
  * - `gesichtswerte`: die 52 Namen (format/gesichtswerte.json, Feld `namen`), um die Mimik einzuschaetzen.
+ * - `mensch`: nur fuer Dateien ohne VRM-Angaben (Art `glb`): was der Mensch beim Ablegen nennt,
+ *   `{ rechte: { teilen: 'ja', ... }, name, urheber, lizenz, quelle }`. Eine VRM-Datei traegt ihre Rechte selbst;
+ *   dort zaehlt `mensch` nicht.
  *
- * Liefert `{ ok, befunde, hinweise, vrm, rechte, folgen, angaben, masse, mimik }`. Wirft nie.
+ * Liefert `{ ok, befunde, hinweise, anpassungen, art, vrm, rechte, rechteVon, folgen, angaben, masse, mimik }`.
+ * `art` ist `vrm1`, `vrm0` oder `glb`; `vrm` die Fassung (`1.0`, `0.x`) oder `null`. `anpassungen` nennt Groessen
+ * ueber einer Schwelle, die nicht abweisen (Liste `vrm.nurHinweis`): der Zeichner passt die Darstellung an. Wirft nie.
  *
- * Codes: `groesse`, `kaputt`, `dateiart`, `adresse`, `skript`, `erweiterung`, `textur`, `dreiecke`, `knoten`,
- * `knochen`, `netze`, `kein_vrm`, `lizenz`.
+ * Codes: `groesse`, `kaputt`, `dateiart`, `adresse`, `skript`, `erweiterung`, `gepackt`, `lizenz`; und, solange sie
+ * nicht in `vrm.nurHinweis` stehen, `textur`, `dreiecke`, `knoten`, `knochen`, `netze`.
  */
-export function pruefeVrm(bytes, grenzen, { absicht = [], gesichtswerte = [] } = {}) {
+export function pruefeVrm(bytes, grenzen, { absicht = [], gesichtswerte = [], mensch = null } = {}) {
   const g = grenzen.vrm;
   const befunde = [];
   const hinweise = [];
@@ -225,7 +272,14 @@ export function pruefeVrm(bytes, grenzen, { absicht = [], gesichtswerte = [] } =
     befunde.push({ code, stelle, text });
     return null;
   };
-  const antwort = (mehr = {}) => ({ ok: befunde.length === 0, befunde, hinweise, ...mehr });
+  const anpassungen = [];
+  // Groessen ueber einer Schwelle: was in nurHinweis steht, weist nicht ab; der Zeichner richtet sich danach.
+  const gross = (code, stelle, text) => {
+    if (!liste(g.nurHinweis).includes(code)) return nein(code, stelle, `${text} Mehr nimmt der Prüfer nicht an.`);
+    anpassungen.push({ code, stelle, text: `${text} ${g.anpassung?.[code] ?? ''}`.trim() });
+    return null;
+  };
+  const antwort = (mehr = {}) => ({ ok: befunde.length === 0, befunde, hinweise, anpassungen, ...mehr });
   try {
     if (!(bytes instanceof Uint8Array)) {
       nein('kaputt', '', 'Erwartet wird die Datei als Bytes.');
@@ -240,12 +294,9 @@ export function pruefeVrm(bytes, grenzen, { absicht = [], gesichtswerte = [] } =
     const { gltf, bin } = teile;
 
     durchsuche(gltf, grenzen, nein);
-    const masse = { bytes: bytes.length, ...vermesse(gltf, bin, g, nein) };
-    const r = leseRechte(gltf, g);
-    if (!r) {
-      nein('kein_vrm', 'extensions', 'Die Datei trägt keine Angaben einer VRM-Figur (Rechte, Urheber). Ohne sie wird keine Figur angenommen.');
-      return antwort({ masse });
-    }
+    const masse = { bytes: bytes.length, ...vermesse(gltf, bin, g, nein, gross) };
+    const r = leseRechte(gltf, g) ?? leseGlb(gltf, g, mensch);
+    const glb = r.art === 'glb';
 
     for (const a of liste(absicht)) {
       const regeln = g.absicht[a];
@@ -264,14 +315,28 @@ export function pruefeVrm(bytes, grenzen, { absicht = [], gesichtswerte = [] } =
     }
     const folgen = Object.entries(r.rechte).map(([recht, wert]) => g.folgen[recht]?.[wert]).filter(Boolean);
 
-    const fehlen = gesichtswerte.filter((n) => !r.namen.has(n)).length;
-    const mund = g.mundformen[r.art].every((n) => r.formen.includes(n));
-    const mimik = gesichtswerte.length && fehlen === 0 ? 'voll' : mund ? 'grob' : 'keine';
-    if (mimik === 'grob') hinweise.push('Der Figur fehlen feine Gesichtswerte. Der Mund folgt den fünf Mundformen der Datei; die Mimik wird gröber.');
-    if (mimik === 'keine') hinweise.push('Die Figur hat weder die feinen Gesichtswerte noch die fünf Mundformen. Ihr Mund kann nicht mitsprechen.');
-    if (!r.angaben.lizenzAdresse && r.art === 'vrm1') hinweise.push('Die Datei nennt keine Lizenz. Es gelten die strengsten Vorgaben.');
+    let mimik;
+    if (glb) {
+      // Ohne VRM-Angaben zaehlen die Namen der Formen selbst; Gross- und Kleinschreibung zaehlt nicht.
+      const klein = new Set([...r.namen].map((n) => String(n).toLowerCase()));
+      const da = gesichtswerte.filter((n) => klein.has(n.toLowerCase())).length;
+      const mund = liste(g.glb.mundformen).some((n) => klein.has(n));
+      mimik = gesichtswerte.length && da === gesichtswerte.length ? 'voll' : da || mund ? 'grob' : 'keine';
+      if (mimik === 'grob') hinweise.push('Die Figur trägt nur einen Teil der Gesichtswerte. Die Mimik wird gröber.');
+      if (mimik === 'keine') hinweise.push('Die Figur hat keine Formen mit den Namen der Gesichtswerte. Sie wird gezeichnet, ihr Mund kann nicht mitsprechen.');
+      if (!liste(gltf.skins).length) hinweise.push('Die Figur hat kein Skelett. Sie wird gezeichnet und steht still.');
+      if (!r.vomMenschen.length) hinweise.push('Die Datei nennt keine Rechte. Quelle und Lizenz nennt der Mensch beim Ablegen; ohne Angabe gelten die strengsten Vorgaben.');
+    } else {
+      const fehlen = gesichtswerte.filter((n) => !r.namen.has(n)).length;
+      const mund = g.mundformen[r.art].every((n) => r.formen.includes(n));
+      mimik = gesichtswerte.length && fehlen === 0 ? 'voll' : mund ? 'grob' : 'keine';
+      if (mimik === 'grob') hinweise.push('Der Figur fehlen feine Gesichtswerte. Der Mund folgt den fünf Mundformen der Datei; die Mimik wird gröber.');
+      if (mimik === 'keine') hinweise.push('Die Figur hat weder die feinen Gesichtswerte noch die fünf Mundformen. Ihr Mund kann nicht mitsprechen.');
+      if (!r.angaben.lizenzAdresse && r.art === 'vrm1') hinweise.push('Die Datei nennt keine Lizenz. Es gelten die strengsten Vorgaben.');
+    }
+    for (const a of anpassungen) hinweise.push(a.text);
 
-    return antwort({ vrm: r.fassung, rechte: r.rechte, folgen, angaben: r.angaben, masse, mimik });
+    return antwort({ art: r.art, vrm: r.fassung, rechte: r.rechte, rechteVon: glb ? 'mensch' : 'datei', folgen, angaben: r.angaben, masse, mimik });
   } catch {
     // Kein Sonderfall soll den Aufrufer treffen: was sich nicht lesen laesst, ist kaputt.
     nein('kaputt', '', 'Die Datei lässt sich nicht lesen.');

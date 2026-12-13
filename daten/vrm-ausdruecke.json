@@ -3,8 +3,8 @@
   "fassung": 1,
   "hinweis": "Wie die 52 Gesichtswerte (format/gesichtswerte.json) auf die Ausdruecke einer Figurdatei im Format VRM gehen. Geaendert wird hier, nie im Code. Erster Weg, direkt: traegt die Datei einen Ausdruck oder eine Form mit dem Namen eines Gesichtswerts (Gross- und Kleinschreibung zaehlt nicht), treibt der Wert sie eins zu eins. Zweiter Weg, ersatz: fuer alles, was die Datei nicht direkt traegt. Jeder Eintrag nennt einen Ausdruck der Datei (Namen nach VRM 1.0) und woraus er entsteht: die Summe aus Gesichtswert mal Anteil, begrenzt auf 0 bis 1. Ein Eintrag gilt nur, wenn keiner seiner Gesichtswerte mit positivem Anteil schon direkt geht (sonst bewegte sich der Mund doppelt). nurOhne: der Eintrag gilt nur, wenn die Datei keinen der genannten Ausdruecke hat. vrm0: Namen der aelteren Fassung 0.x und ihr Name nach 1.0. ohneErsatz: Gesichtswerte, fuer die es keinen Ersatz gibt; ohne direkte Form bleiben sie ohne Wirkung. Ein Test haelt fest, dass jeder der 52 Werte entweder in ersatz oder in ohneErsatz steht.",
   "vrm0": {
-    "a": "aa", "i": "ih", "u": "ou", "e": "ee", "o": "oh",
-    "blink": "blink", "blink_l": "blinkLeft", "blink_r": "blinkRight",
+      "a": "aa", "i": "ih", "u": "ou", "e": "ee", "o": "oh",
+      "blink": "blink", "blink_l": "blinkLeft", "blink_r": "blinkRight",
     "joy": "happy", "angry": "angry", "sorrow": "sad", "fun": "relaxed",
     "lookup": "lookUp", "lookdown": "lookDown", "lookleft": "lookLeft", "lookright": "lookRight",
     "neutral": "neutral"
@@ -28,5 +28,22 @@
     { "ausdruck": "lookLeft", "aus": { "eyeLookOutLeft": 0.5, "eyeLookInRight": 0.5 } },
     { "ausdruck": "lookRight", "aus": { "eyeLookInLeft": 0.5, "eyeLookOutRight": 0.5 } }
   ],
+  "formnamen": {
+    "hinweis": "Wie der Name einer Form vor dem Vergleich vereinfacht wird. trenner: nur der Teil hinter dem letzten Trenner zaehlt (manche Werkzeuge schreiben Netz.Form). endungen: Kurzform fuer die Seite am Ende und ihre ausgeschriebene Form, beides klein.",
+    "trenner": ["."],
+    "endungen": [["_l", "left"], ["_r", "right"]]
+  },
+  "formAlsAusdruck": {
+    "hinweis": "Nur fuer Dateien ohne VRM-Angaben (GLB): Formnamen (vereinfacht wie oben), die als Ausdruck nach VRM 1.0 zaehlen; damit gilt fuer sie der Abschnitt ersatz.",
+    "namen": {
+      "aa": "aa", "ih": "ih", "ou": "ou", "ee": "ee", "oh": "oh",
+      "a": "aa", "i": "ih", "u": "ou", "e": "ee", "o": "oh",
+      "viseme_aa": "aa", "viseme_i": "ih", "viseme_u": "ou", "viseme_e": "ee", "viseme_o": "oh",
+      "v_aa": "aa", "v_ih": "ih", "v_ou": "ou", "v_e": "ee", "v_oh": "oh",
+      "mouthopen": "aa", "mouth_open": "aa",
+      "mouthsmile": "happy", "smile": "happy",
+      "blink": "blink", "eyesclosed": "blink", "blinkleft": "blinkLeft", "blinkright": "blinkRight"
+    }
+  },
   "ohneErsatz": ["jawForward", "jawLeft", "jawRight", "mouthClose", "mouthLeft", "mouthRight", "cheekPuff", "tongueOut"]
 }

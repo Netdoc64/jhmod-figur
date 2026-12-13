@@ -17,6 +17,9 @@ const beispiele = lies('format/figur-beispiele.json');
 const funke = lies('figuren/funke/figur.json');
 const namen52 = lies('format/gesichtswerte.json').namen;
 const codes = (b) => b.befunde.map((x) => x.code);
+// Groessen ueber einer Schwelle weisen nicht ab, solange ihr Code in vrm.nurHinweis steht.
+const angepasst = (b) => { assert.deepEqual(b.befunde, []); return b.anpassungen.map((x) => x.code); };
+const streng = (teil = {}) => mit({ nurHinweis: [], ...teil });
 const pruefe = (bytes, mehr) => pruefeVrm(bytes, grenzen, { gesichtswerte: namen52, ...mehr });
 const mit = (teil) => ({ ...grenzen, vrm: { ...grenzen.vrm, ...teil } });
 // Eine fremde Adresse, aus Teilen gesetzt, damit sie nicht im Repo steht.
@@ -184,13 +187,16 @@ test('VRM: mit Skript wird abgewiesen (Erweiterung fuer Abfolgen, Programmtext, 
   assert.deepEqual(codes(b), ['erweiterung'], 'was nicht auf der Liste steht, wird abgewiesen');
 });
 
-test('VRM: mit Riesentextur wird abgewiesen (PNG, JPEG, zu viele, zu viele Bildpunkte, falsche Art)', () => {
+test('VRM: eine Riesentextur wird angenommen und genannt (PNG, JPEG, zu viele, zu viele Bildpunkte); falsche Art wird abgewiesen', () => {
   const max = grenzen.vrm.texturMax_px;
-  const mitBild = (bild, art) => pruefe(figur({ aendern: (g, bilder) => { bilder[0] = bild; g.images[0].mimeType = art; } }));
+  const mitBild = (bild, art, g = grenzen) => pruefeVrm(figur({ aendern: (gl, bilder) => { bilder[0] = bild; gl.images[0].mimeType = art; } }), g, { gesichtswerte: namen52 });
   let b = mitBild(png(max * 4, 64), 'image/png');
-  assert.deepEqual(codes(b), ['textur']);
+  assert.deepEqual(angepasst(b), ['textur']);
+  assert.ok(b.ok && b.hinweise.some((h) => /verkleinert/.test(h)), 'der Mensch liest, was mit dem Bild geschieht');
   assert.equal(b.masse.groessteTextur, max * 4);
-  assert.deepEqual(codes(mitBild(jpeg(max + 1, 16), 'image/jpeg')), ['textur']);
+  assert.deepEqual(angepasst(mitBild(jpeg(max + 1, 16), 'image/jpeg')), ['textur']);
+  // Wer die Schwelle wieder abweisen lassen will, nimmt den Code aus der Liste: dann ist es ein Befund.
+  assert.deepEqual(codes(mitBild(png(max * 4, 64), 'image/png', streng())), ['textur']);
   assert.deepEqual(mitBild(png(max, max), 'image/png').befunde, [], 'genau an der Grenze geht');
   assert.deepEqual(mitBild(jpeg(512, 256), 'image/jpeg').befunde, []);
   assert.deepEqual(codes(mitBild(jpeg(64, 64), 'image/png')), ['dateiart'], 'Inhalt und angegebene Art passen nicht');
@@ -200,8 +206,9 @@ test('VRM: mit Riesentextur wird abgewiesen (PNG, JPEG, zu viele, zu viele Bildp
   const viele = (n, kante, g = grenzen) => pruefeVrm(figur({ aendern: (gl, bilder) => {
     for (let i = 1; i < n; i++) { bilder.push(png(kante, kante)); gl.images.push({ bufferView: 2 + i, mimeType: 'image/png' }); }
   } }), g);
-  assert.deepEqual(codes(viele(grenzen.vrm.texturenMax + 1, 8)), ['textur']);
-  assert.deepEqual(codes(viele(4, 2048, mit({ texelMax: 3 * 2048 * 2048 }))), ['textur'], 'alle Bilder zusammen');
+  assert.deepEqual(angepasst(viele(grenzen.vrm.texturenMax + 1, 8)), ['textur']);
+  assert.deepEqual(angepasst(viele(4, 2048, mit({ texelMax: 3 * 2048 * 2048 }))), ['textur'], 'alle Bilder zusammen');
+  assert.deepEqual(codes(viele(4, 2048, streng({ texelMax: 3 * 2048 * 2048 }))), ['textur']);
   assert.deepEqual(bildmasse(png(3, 5)), { art: 'image/png', breite: 3, hoehe: 5 });
   assert.deepEqual(bildmasse(jpeg(7, 9)), { art: 'image/jpeg', breite: 7, hoehe: 9 });
 });
@@ -231,8 +238,82 @@ test('VRM: mit falscher Lizenzangabe wird abgewiesen, wenn die Einreichung mehr 
   assert.deepEqual(codes(fall({ creditNotation: 'required', authors: [] }, ['teilen'])), ['lizenz'], 'Nennung verlangt, aber kein Urheber');
   assert.deepEqual(codes(fall({}, ['verschenken'])), ['lizenz'], 'eine unbekannte Absicht wird nicht durchgewinkt');
 
-  b = pruefe(figur({ aendern: (g) => { delete g.extensions; g.extensionsUsed = []; } }));
-  assert.deepEqual(codes(b), ['kein_vrm'], 'ohne Rechte-Angaben wird keine Figur angenommen');
+});
+
+// ── GLB ohne VRM-Angaben ─────────────────────────────────────────────────────────────────────────────────────
+
+const ohneVrm = (aendern = () => {}) => figur({ aendern: (g, bilder) => { delete g.extensions; g.extensionsUsed = []; aendern(g, bilder); } });
+
+test('GLB: eine Datei ohne VRM-Angaben wird angenommen; fuer den eigenen Gebrauch weist keine Rechte-Angabe ab', () => {
+  const b = pruefe(ohneVrm());
+  assert.deepEqual(b.befunde, []);
+  assert.equal(b.art, 'glb');
+  assert.equal(b.vrm, null);
+  assert.equal(b.rechteVon, 'mensch');
+  // Ohne Angabe des Menschen gilt je Recht das Strengere.
+  for (const [recht, regel] of Object.entries(grenzen.vrm.glb.rechte)) assert.equal(b.rechte[recht], regel.sonst, recht);
+  assert.ok(b.folgen.includes(grenzen.vrm.folgen.teilen.nein));
+  assert.ok(b.hinweise.some((h) => /nennt keine Rechte/.test(h)));
+  assert.equal(pruefe(figur()).art, 'vrm1');
+  assert.equal(pruefe(figur0()).art, 'vrm0');
+});
+
+test('GLB: Rechte nennt der Mensch; eine Absicht braucht sie, und eine VRM-Datei laesst sich nicht ueberstimmen', () => {
+  assert.deepEqual(codes(pruefe(ohneVrm(), { absicht: ['teilen'] })).sort(), ['lizenz', 'lizenz', 'lizenz'], 'ohne Angabe: nutzer, teilen, Urheber');
+  const mensch = { rechte: { nutzer: 'alle', teilen: 'ja', nennung: 'nein' }, quelle: 'Marktplatz, Bestellung 12', lizenz: 'Standardlizenz' };
+  const b = pruefe(ohneVrm(), { absicht: ['teilen'], mensch });
+  assert.deepEqual(b.befunde, []);
+  assert.equal(b.rechte.teilen, 'ja');
+  assert.equal(b.rechte.verkauf, 'nein', 'was der Mensch nicht nennt, bleibt streng');
+  assert.equal(b.angaben.quelle, 'Marktplatz, Bestellung 12');
+  assert.equal(b.angaben.lizenz, 'Standardlizenz');
+  // Ein Wert, den es nicht gibt, zaehlt wie keiner.
+  assert.equal(pruefe(ohneVrm(), { mensch: { rechte: { teilen: 'klar', verkauf: true } } }).rechte.teilen, 'nein');
+  // Nennung verlangt, aber niemand genannt.
+  assert.deepEqual(codes(pruefe(ohneVrm(), { absicht: ['teilen'], mensch: { rechte: { nutzer: 'alle', teilen: 'ja' } } })), ['lizenz']);
+  assert.deepEqual(pruefe(ohneVrm(), { absicht: ['teilen'], mensch: { rechte: { nutzer: 'alle', teilen: 'ja' }, urheber: ['Ada'] } }).befunde, []);
+  // Die Rechte einer VRM-Datei stehen in der Datei: Angaben des Menschen aendern sie nicht.
+  const vrm = pruefe(figur({ meta: { ...FREI, allowRedistribution: false } }), { absicht: ['teilen'], mensch });
+  assert.deepEqual(codes(vrm), ['lizenz']);
+  assert.equal(vrm.rechteVon, 'datei');
+});
+
+test('GLB: was die Datei ueber sich sagt, wird angezeigt; dieselben Sicherheitspruefungen wie bei VRM', () => {
+  const b = pruefe(ohneVrm((g) => { g.asset.copyright = '2026 Ada'; g.asset.extras = { title: 'Robo', author: `Ada (${ADRESSE})`, license: 'CC-BY-4.0', source: ADRESSE }; }));
+  assert.deepEqual(b.befunde, [], 'Adressen in den Angaben zu Urheber und Quelle werden angezeigt, nie geladen');
+  assert.equal(b.angaben.name, 'Robo');
+  assert.equal(b.angaben.lizenz, 'CC-BY-4.0');
+  assert.equal(b.angaben.quelle, ADRESSE);
+  assert.equal(b.angaben.vermerk, '2026 Ada');
+  assert.deepEqual(b.angaben.urheber, [`Ada (${ADRESSE})`]);
+  const fall = (aendern) => codes(pruefe(ohneVrm(aendern)));
+  assert.deepEqual(fall((g) => { g.nodes[0].name = ADRESSE; }), ['adresse']);
+  assert.deepEqual(fall((g) => { g.images[0] = { uri: 'bild.png', mimeType: 'image/png' }; }).includes('adresse'), true);
+  assert.deepEqual(fall((g) => { g.extensionsUsed = ['KHR_interactivity']; }), ['skript']);
+  assert.deepEqual(fall((g) => { g.extensionsUsed = ['EXT_unbekannt']; }), ['erweiterung']);
+  assert.deepEqual(fall((g) => { g.nodes[0].extras = { a: '<script>x</script>' }; }), ['skript']);
+  // Stoffe gekaufter Modelle sind nur Daten.
+  assert.deepEqual(fall((g) => { g.extensionsUsed = ['KHR_materials_clearcoat', 'KHR_materials_pbrSpecularGlossiness']; }), []);
+  // Gepackte Netze und Bilder: nur Daten, aber dieser Zeichner entpackt sie nicht; der Mensch liest, was zu tun ist.
+  for (const [name, satz] of Object.entries(grenzen.vrm.nichtLesbar)) {
+    const g = pruefe(ohneVrm((gl) => { gl.extensionsUsed = [name]; gl.extensionsRequired = [name]; }));
+    assert.deepEqual(codes(g), ['gepackt'], name);
+    assert.equal(g.befunde[0].text, satz);
+    assert.ok(!grenzen.vrm.erweiterungenErlaubt.includes(name));
+  }
+});
+
+test('GLB: Mimik nach den Namen der Formen, ohne Skelett ein Hinweis', () => {
+  const mitFormen = (namen) => pruefe(ohneVrm((g) => { g.meshes[0].extras = { targetNames: namen }; }));
+  assert.equal(mitFormen(namen52).mimik, 'voll');
+  assert.equal(mitFormen(namen52.map((n) => n.toUpperCase())).mimik, 'voll', 'Gross- und Kleinschreibung zaehlt nicht');
+  assert.equal(mitFormen(['jawOpen']).mimik, 'grob');
+  assert.equal(mitFormen(['viseme_aa']).mimik, 'grob');
+  const ohne = mitFormen(['Form 1']);
+  assert.equal(ohne.mimik, 'keine');
+  assert.ok(ohne.ok && ohne.hinweise.some((h) => /Mund kann nicht mitsprechen/.test(h)), 'gezeichnet wird sie trotzdem');
+  const starr = pruefe(ohneVrm((g) => { delete g.skins; delete g.nodes[1].skin; }));
+  assert.ok(starr.ok && starr.hinweise.some((h) => /kein Skelett/.test(h)));
 });
 
 test('VRM 0.x: dieselben Folgen aus den alten Namen', () => {
@@ -249,18 +330,20 @@ test('VRM 0.x: dieselben Folgen aus den alten Namen', () => {
   assert.deepEqual(codes(pruefe(figur0({ meta: { licenseName: 'Other' } }), { absicht: ['verkauf'] })), ['lizenz', 'lizenz', 'lizenz']);
 });
 
-test('VRM: zu gross, zu viele Dreiecke, Knochen, Knoten, Netze', () => {
+test('VRM: Datei und Beschreibung haben eine feste Grenze; Dreiecke, Knochen, Knoten, Netze nur eine Schwelle mit Hinweis', () => {
   const datei = figur();
   assert.equal(grenzen.vrm.dateiMax_bytes, 100 * 1024 * 1024, 'die Grenze der Datei steht in den Daten');
   assert.deepEqual(codes(pruefeVrm(datei, mit({ dateiMax_bytes: datei.length - 1 }))), ['groesse']);
   assert.deepEqual(codes(pruefeVrm(datei, mit({ jsonMax_bytes: 64 }))), ['groesse']);
-  const fall = (aendern) => codes(pruefe(figur({ aendern })));
+  assert.deepEqual(grenzen.vrm.nurHinweis.filter((c) => !grenzen.vrm.anpassung[c]), [], 'jeder Code ohne Abweisung hat seinen Satz');
+  const fall = (aendern) => angepasst(pruefe(figur({ aendern })));
+  assert.deepEqual(codes(pruefeVrm(figur({ aendern: (g) => { g.accessors[1].count = (grenzen.vrm.dreieckeMax + 1) * 3; } }), streng())), ['dreiecke']);
   assert.deepEqual(fall((g) => { g.accessors[1].count = (grenzen.vrm.dreieckeMax + 1) * 3; }), ['dreiecke']);
   assert.deepEqual(fall((g) => { delete g.meshes[0].primitives[0].indices; g.accessors[0].count = (grenzen.vrm.dreieckeMax + 1) * 3; }), ['dreiecke']);
   assert.deepEqual(fall((g) => { g.skins[0].joints = Array.from({ length: grenzen.vrm.knochenMax + 1 }, () => 0); }), ['knochen']);
   assert.deepEqual(fall((g) => { g.nodes = Array.from({ length: grenzen.vrm.knotenMax + 1 }, () => ({})); }), ['knoten']);
   assert.deepEqual(fall((g) => { g.meshes = Array.from({ length: grenzen.vrm.netzeMax + 1 }, () => ({ primitives: [] })); }), ['netze']);
-  assert.deepEqual(fall((g) => { g.nodes[0].name = 'x'.repeat(grenzen.vrm.zeichenketteMax + 1); }), ['groesse']);
+  assert.deepEqual(codes(pruefe(figur({ aendern: (g) => { g.nodes[0].name = 'x'.repeat(grenzen.vrm.zeichenketteMax + 1); } }))), ['groesse']);
 });
 
 test('VRM: kaputte Dateien werden abgewiesen und werfen nie', () => {
@@ -297,7 +380,8 @@ test('VRM: jeder Befund ist ein Satz fuer Menschen, und mehrere Maengel stehen n
     g.nodes[0].name = ADRESSE;
     g.extensionsUsed.push('KHR_interactivity');
   } }), { absicht: ['teilen'] });
-  assert.deepEqual(codes(b).sort(), ['adresse', 'lizenz', 'skript', 'textur']);
+  assert.deepEqual(codes(b).sort(), ['adresse', 'lizenz', 'skript']);
+  assert.deepEqual(b.anpassungen.map((x) => x.code), ['textur']);
   for (const x of b.befunde) {
     assert.ok(x.text.length > 20 && /[.!]$|\d$/.test(x.text), x.text);
     assert.ok(!x.text.includes('undefined'));

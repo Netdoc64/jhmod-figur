@@ -64,7 +64,7 @@
     "skriptMuster": ["<\\s*script", "javascript:", "\\beval\\s*\\(", "\\bfunction\\s*\\(", "=>\\s*\\{", "\\bon(load|error|click)\\s*="]
   },
   "vrm": {
-    "hinweis": "Figurdatei im Format VRM (glTF binaer). Die Datei ist Daten und wird nie ausgefuehrt: alles, was nicht in erweiterungenErlaubt steht, weist der Pruefer ab; skriptErweiterungen nennt dafuer nur den genaueren Grund. dateiMax_bytes: groesste Datei. jsonMax_bytes: groesster beschreibender Teil. texturMax_px: groesste Kante eines Bildes. texelMax: alle Bilder zusammen in Bildpunkten. bildarten: erlaubte Bildarten. adressfelder: Felder der Rechte-Angaben, die eine Adresse nennen duerfen; sie wird angezeigt und nie geladen.",
+    "hinweis": "Figurdatei: VRM 1.0, VRM 0.x oder glTF binaer ohne VRM-Angaben (GLB, Abschnitt glb). Die Datei ist Daten und wird nie ausgefuehrt: alles, was nicht in erweiterungenErlaubt steht, weist der Pruefer ab; skriptErweiterungen nennt dafuer nur den genaueren Grund; nichtLesbar nennt Erweiterungen, die nur Daten sind, die der Zeichner aber nicht entpacken kann, mit dem Satz fuer den Menschen. dateiMax_bytes: groesste Datei (dieselbe Zahl nennt der Host, der die Datei ausliefert). jsonMax_bytes: groesster beschreibender Teil. Schwellen der Groesse: dreieckeMax, knotenMax, knochenMax, netzeMax, texturenMax, texturMax_px (groesste Kante eines Bildes), texelMax (alle Bilder zusammen in Bildpunkten). nurHinweis: Codes, deren Schwelle nicht abweist; die Datei wird angenommen, der Mensch liest den Satz aus anpassung, und der Zeichner richtet die Darstellung nach dem Rechner (daten/zeichner-grenzen.json, Abschnitt vrm). Wer eine Schwelle wieder abweisen lassen will, nimmt ihren Code aus nurHinweis. bildarten: erlaubte Bildarten. adressfelder: Felder, die eine Adresse nennen duerfen; sie wird angezeigt und nie geladen.",
     "dateiMax_bytes": 104857600,
     "jsonMax_bytes": 8388608,
     "tiefeMax": 48,
@@ -76,15 +76,54 @@
     "texturenMax": 64,
     "texturMax_px": 4096,
     "texelMax": 134217728,
+    "nurHinweis": ["dreiecke", "knoten", "knochen", "netze", "textur"],
+    "anpassung": {
+      "dreiecke": "Auf schwächeren Rechnern lässt der Zeichner Teile weg, die nicht mehr in den Speicher passen.",
+      "knoten": "Die Figur wird trotzdem gelesen, solange der Rechner sie fasst.",
+      "knochen": "Die Figur wird trotzdem gelesen, solange der Rechner sie fasst.",
+      "netze": "Die Figur wird trotzdem gelesen, solange der Rechner sie fasst.",
+      "textur": "Der Zeichner verkleinert Bilder beim Entpacken auf die Kante, die zum Rechner passt."
+    },
     "bildarten": ["image/png", "image/jpeg"],
     "erweiterungenErlaubt": [
       "VRM", "VRMC_vrm", "VRMC_springBone", "VRMC_springBone_extended_collider", "VRMC_node_constraint",
       "VRMC_materials_mtoon", "VRMC_materials_hdr_emissiveMultiplier",
-      "KHR_materials_unlit", "KHR_materials_emissive_strength", "KHR_texture_transform", "KHR_mesh_quantization"
+      "KHR_materials_unlit", "KHR_materials_emissive_strength", "KHR_texture_transform", "KHR_mesh_quantization",
+      "KHR_materials_pbrSpecularGlossiness", "KHR_materials_clearcoat", "KHR_materials_sheen", "KHR_materials_specular",
+      "KHR_materials_ior", "KHR_materials_transmission", "KHR_materials_volume", "KHR_materials_iridescence",
+      "KHR_materials_anisotropy", "KHR_materials_dispersion", "KHR_materials_variants", "KHR_lights_punctual"
     ],
+    "nichtLesbar": {
+      "KHR_draco_mesh_compression": "Die Netze der Datei sind mit Draco gepackt. Das entpackt dieser Zeichner noch nicht: die Datei ohne Kompression neu ausgeben.",
+      "EXT_meshopt_compression": "Die Netze der Datei sind mit Meshopt gepackt. Das entpackt dieser Zeichner noch nicht: die Datei ohne Kompression neu ausgeben.",
+      "KHR_texture_basisu": "Die Bilder der Datei sind im Format KTX2 gepackt. Das entpackt dieser Zeichner noch nicht: die Datei mit PNG- oder JPEG-Bildern neu ausgeben.",
+      "EXT_texture_webp": "Die Bilder der Datei sind im Format WebP. Das liest dieser Zeichner noch nicht: die Datei mit PNG- oder JPEG-Bildern neu ausgeben."
+    },
     "skriptErweiterungen": ["KHR_interactivity", "KHR_behavior", "KHR_audio", "KHR_audio_emitter"],
     "skriptNamenMuster": "script|interactiv|behavio|wasm|lua|code|logic",
-    "adressfelder": ["licenseUrl", "otherLicenseUrl", "otherPermissionUrl", "contactInformation", "references", "reference", "thirdPartyLicenses"],
+    "adressfelder": ["licenseUrl", "otherLicenseUrl", "otherPermissionUrl", "contactInformation", "references", "reference", "thirdPartyLicenses", "copyright", "author", "license", "source"],
+    "glb": {
+      "hinweis": "glTF binaer ohne VRM-Angaben, etwa ein gekauftes oder selbst gebautes Modell. Die Sicherheitspruefungen sind dieselben wie bei VRM. Rechte stehen nicht in der Datei: rechte nennt je Recht die Werte, die ein Mensch beim Ablegen angeben kann, und sonst (gilt ohne Angabe: immer das Strengere). Fuer den eigenen Gebrauch weist keine Rechte-Angabe ab. angaben: wo die Datei etwas ueber sich sagt (Pfade in der Beschreibung, der erste gefuellte gilt); das wird nur angezeigt. mundformen: Formnamen in Kleinbuchstaben, an denen der Pruefer erkennt, dass der Mund mitsprechen kann (die Zuordnung selbst steht in daten/vrm-ausdruecke.json).",
+      "rechte": {
+        "nutzer": { "werte": ["alle", "eigen"], "sonst": "eigen" },
+        "teilen": { "werte": ["ja", "nein"], "sonst": "nein" },
+        "abwandeln": { "werte": ["nein", "ja", "weitergeben"], "sonst": "nein" },
+        "verkauf": { "werte": ["ja", "nein"], "sonst": "nein" },
+        "ab18": { "werte": ["ja", "nein"], "sonst": "nein" },
+        "gewalt": { "werte": ["ja", "nein"], "sonst": "nein" },
+        "hass": { "werte": ["ja", "nein"], "sonst": "nein" },
+        "politik": { "werte": ["ja", "nein"], "sonst": "nein" },
+        "nennung": { "werte": ["ja", "nein"], "sonst": "ja" }
+      },
+      "angaben": {
+        "name": [["asset", "extras", "title"], ["asset", "extras", "name"]],
+        "urheber": [["asset", "extras", "author"]],
+        "lizenz": [["asset", "extras", "license"]],
+        "quelle": [["asset", "extras", "source"]],
+        "vermerk": [["asset", "copyright"]]
+      },
+      "mundformen": ["aa", "a", "viseme_aa", "mouthopen", "mouth_open", "jawopen", "vrc.v_aa"]
+    },
     "mundformen": { "vrm1": ["aa", "ih", "ou", "ee", "oh"], "vrm0": ["a", "i", "u", "e", "o"] },
     "rechte": {
       "hinweis": "So liest der Pruefer die Rechte-Angaben einer VRM-Datei. Je Recht: feld in den Angaben der Datei, werte (Wert der Datei als Text -> Ergebnis), sonst (gilt, wenn das Feld fehlt oder einen anderen Wert hat: immer das Strengere). Ergebnisse: nutzer alle|eigen, teilen ja|nein, abwandeln nein|ja|weitergeben, verkauf ja|nein, ab18 ja|nein, gewalt, hass, politik ja|nein, nennung ja|nein.",
