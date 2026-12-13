@@ -105,6 +105,34 @@ test('Leser: kaputte Verweise werden ein Satz, nie ein Wurf', () => {
   for (const b of [new Uint8Array(0), new Uint8Array(64), 'text', null]) assert.ok(leseVrm(b, regeln).fehler);
 });
 
+test('Leser: die Summe der Formpunkte ueber alle Netzteile ist begrenzt, die Grenze steht in den Daten', () => {
+  const bytes = prueffigur();
+  const gut = leseVrm(bytes, regeln);
+  const summe = gut.modell.netze.flatMap((n) => n.teile).flatMap((t) => t.formen).reduce((s, f) => s + f.stellen.length, 0);
+  assert.ok(summe > 0, 'die Prueffigur hat Formen, die Punkte bewegen');
+  assert.ok(Number.isSafeInteger(regeln.formpunkteMax) && regeln.formpunkteMax >= summe);
+  // Genau an der Grenze geht es, einen Punkt darunter nicht.
+  assert.ok(leseVrm(bytes, { ...regeln, formpunkteMax: summe }).modell);
+  const zuViel = leseVrm(bytes, { ...regeln, formpunkteMax: summe - 1 });
+  assert.equal(zuViel.modell, undefined);
+  assert.match(zuViel.fehler, /Formen der Figur bewegen zusammen zu viele Punkte/);
+  // Die Summe zaehlt ueber Netzteile hinweg: dasselbe Netzteil zweimal ueberschreitet eine Grenze, die eines haelt.
+  const doppelt = prueffigur({ aendern: (g) => { g.meshes[0].primitives.push(structuredClone(g.meshes[0].primitives[0])); } });
+  const einzeln = leseVrm(prueffigur(), regeln).modell.netze[0].teile[0].formen.reduce((s, f) => s + f.stellen.length, 0);
+  assert.ok(leseVrm(doppelt, { ...regeln, formpunkteMax: einzeln * 2 }).modell);
+  assert.match(leseVrm(doppelt, { ...regeln, formpunkteMax: einzeln * 2 - 1 }).fehler, /zu viele Punkte/);
+  // Der Weg ueber den Pruefer meldet denselben Satz als Grund.
+  const eng = structuredClone(zeichnerGrenzen);
+  eng.vrm.formpunkteMax = summe - 1;
+  const r = ladeFigurdatei(bytes, { figurGrenzen, zeichnerGrenzen: eng, gesichtswerte: namen52 });
+  assert.equal(r.ok, false);
+  assert.match(r.grund, /zu viele Punkte/);
+  // Ohne die Grenze in den Daten liest der Leser keine Form: eine fehlende Zahl ist kein Freibrief.
+  const ohne = { ...regeln };
+  delete ohne.formpunkteMax;
+  assert.equal(leseVrm(bytes, ohne).modell, undefined);
+});
+
 test('Tafel der Ausdruecke: jeder der 52 Gesichtswerte hat einen Ersatz oder steht ausdruecklich ohne', () => {
   const imErsatz = new Set(tafel.ersatz.flatMap((e) => Object.keys(e.aus)));
   for (const n of namen52) assert.ok(imErsatz.has(n) !== tafel.ohneErsatz.includes(n), `${n}: genau einmal`);
